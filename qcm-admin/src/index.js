@@ -1,21 +1,179 @@
-// Worker admin : sert l'interface (public/) et les routes protégées /api/stats et /api/export.
+// Worker admin : connexion Google, équipe (super admins et administrateurs), QCM, résultats.
+// OWNER_EMAIL n'est lu qu'une fois : à la première connexion de cette adresse, tant qu'il n'existe aucun super admin.
 import { onRequestGet as stats } from "./api/stats.js";
 import { onRequestGet as exporter } from "./api/export.js";
 
-const routes = { "/api/stats": stats, "/api/export": exporter };
+const enc = new TextEncoder();
+const b64u = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+const hmacKey = env => crypto.subtle.importKey("raw", enc.encode(env.SESSION_SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
+
+async function sign(env, obj) {
+  const p = b64u(enc.encode(JSON.stringify(obj)));
+  return p + "." + b64u(await crypto.subtle.sign("HMAC", await hmacKey(env), enc.encode(p)));
+}
+async function verify(env, v) {
+  const [p, s] = (v || "").split(".");
+  if (!p || !s) return null;
+  try {
+    if (!(await crypto.subtle.verify("HMAC", await hmacKey(env), unb64u(s), enc.encode(p)))) return null;
+    const o = JSON.parse(new TextDecoder().decode(unb64u(p)));
+    return o.exp > Date.now() ? o : null;
+  } catch { return null; }
+}
+const cookie = (req, n) => ((req.headers.get("Cookie") || "").split(/;\s*/).find(c => c.startsWith(n + "=")) || "").slice(n.length + 1);
+const setCookie = (n, v, age) => `${n}=${v}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${age}`;
+const json = (o, status = 200, cookies = []) => {
+  const h = new Headers({ "content-type": "application/json", "cache-control": "no-store" });
+  cookies.forEach(c => h.append("Set-Cookie", c));
+  return new Response(JSON.stringify(o), { status, headers: h });
+};
+const redirect = (loc, cookies = []) => {
+  const h = new Headers({ Location: loc });
+  cookies.forEach(c => h.append("Set-Cookie", c));
+  return new Response(null, { status: 302, headers: h });
+};
+const sessionCookie = async (env, email, role) =>
+  setCookie("s", await sign(env, { email, role, exp: Date.now() + 12 * 3600e3 }), 43200);
 
 export default {
   async fetch(request, env) {
-    const { pathname } = new URL(request.url);
-    const handler = routes[pathname];
-
-    if (!handler) return env.ASSETS.fetch(request); // l'interface admin, ou page 404
-    if (request.method !== "GET") {
-      return new Response("Méthode non autorisée", { status: 405, headers: { Allow: "GET" } });
+    if (!env.SESSION_SECRET) return new Response("Configuration incomplète : secret SESSION_SECRET manquant.", { status: 500 });
+    const url = new URL(request.url), p = url.pathname, m = request.method;
+    if (m !== "GET" && m !== "HEAD") {
+      const o = request.headers.get("Origin");
+      if (o && o !== url.origin) return new Response("Interdit", { status: 403 });
     }
-    const res = await handler({ request, env });
-    const out = new Response(res.body, res);
-    out.headers.set("Cache-Control", "no-store");
-    return out;
+    try {
+      if (p === "/auth/logout" && m === "POST") return json({ ok: true }, 200, [setCookie("s", "", 0)]);
+
+      if (p === "/auth/google") {
+        if (!env.GOOGLE_CLIENT_ID) return redirect("/?erreur=google_non_configure");
+        const state = b64u(crypto.getRandomValues(new Uint8Array(16)));
+        const u = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+        u.search = new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID, redirect_uri: url.origin + "/auth/callback", response_type: "code", scope: "openid email", state, prompt: "select_account" });
+        return redirect(u.toString(), [setCookie("st", state, 600)]);
+      }
+      if (p === "/auth/callback") {
+        const code = url.searchParams.get("code"), st = cookie(request, "st");
+        if (!code || !st || st !== url.searchParams.get("state")) return redirect("/?erreur=connexion");
+        const r = await fetch("https://oauth2.googleapis.com/token", {
+          method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" },
+          body: new URLSearchParams({ code, client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET, redirect_uri: url.origin + "/auth/callback", grant_type: "authorization_code" }),
+        });
+        if (!r.ok) return redirect("/?erreur=connexion");
+        const c = JSON.parse(new TextDecoder().decode(unb64u((await r.json()).id_token.split(".")[1])));
+        if (c.aud !== env.GOOGLE_CLIENT_ID || !c.email_verified || !/^(https:\/\/)?accounts\.google\.com$/.test(c.iss) || c.exp * 1000 < Date.now()) return redirect("/?erreur=connexion");
+        const email = String(c.email).toLowerCase();
+        let row = await env.DB.prepare("SELECT role FROM admins WHERE email = ?").bind(email).first();
+        if (!row && env.OWNER_EMAIL && email === String(env.OWNER_EMAIL).trim().toLowerCase()) {
+          // Amorçage unique : ne fait rien si un super admin existe déjà.
+          await env.DB.prepare("INSERT OR IGNORE INTO admins (email, added_at, role) SELECT ?, ?, 'owner' WHERE NOT EXISTS (SELECT 1 FROM admins WHERE role = 'owner')").bind(email, Date.now()).run();
+          row = await env.DB.prepare("SELECT role FROM admins WHERE email = ?").bind(email).first();
+        }
+        if (!row) return redirect("/?erreur=non_autorise", [setCookie("st", "", 0)]);
+        return redirect("/", [await sessionCookie(env, email, row.role), setCookie("st", "", 0)]);
+      }
+
+      if (p.startsWith("/api/")) {
+        const s = await verify(env, cookie(request, "s"));
+        if (!s) return json({ error: "non_connecte" }, 401);
+        // Le rôle vient toujours de la base : un compte retiré ou rétrogradé est pris en compte tout de suite.
+        const row = await env.DB.prepare("SELECT role FROM admins WHERE email = ?").bind(s.email).first();
+        if (!row) return json({ error: "non_connecte" }, 401);
+        return await api(request, env, url, { ...s, role: row.role });
+      }
+      return env.ASSETS.fetch(request);
+    } catch (e) {
+      return json({ error: "serveur" }, 500);
+    }
   },
 };
+
+async function api(request, env, url, s) {
+  const p = url.pathname, m = request.method, owner = s.role === "owner";
+  if (p === "/api/me") return json({ email: s.email, role: s.role, publicUrl: env.PUBLIC_URL || "" });
+
+  if (p === "/api/team") {
+    if (!owner) return json({ error: "interdit" }, 403);
+    if (m === "GET") return json((await env.DB.prepare("SELECT email, role, added_at FROM admins ORDER BY role DESC, added_at").all()).results);
+    const b = await request.json().catch(() => ({}));
+    const email = String(b.email || "").trim().toLowerCase();
+    if (!/^[^@\s]{1,64}@[^@\s]{1,255}$/.test(email)) return json({ error: "email_invalide" }, 400);
+    const target = await env.DB.prepare("SELECT role FROM admins WHERE email = ?").bind(email).first();
+
+    if (m === "POST" && b.role === "owner") { // nommer un super admin : réservé aux super admins
+      await env.DB.prepare("INSERT INTO admins (email, added_at, role) VALUES (?, ?, 'owner') ON CONFLICT(email) DO UPDATE SET role = 'owner'").bind(email, Date.now()).run();
+      return json({ ok: true });
+    }
+    if (m === "POST" && b.role === "admin" && target && target.role === "owner") { // se retirer le titre soi-même
+      if (email !== s.email) return json({ error: "super_admin_protege" }, 403);
+      const { n } = await env.DB.prepare("SELECT COUNT(*) AS n FROM admins WHERE role = 'owner'").first();
+      if (n < 2) return json({ error: "dernier_super_admin" }, 409);
+      await env.DB.prepare("UPDATE admins SET role = 'admin' WHERE email = ?").bind(email).run();
+      return json({ ok: true });
+    }
+    if (m === "POST" && !target) { await env.DB.prepare("INSERT INTO admins (email, added_at, role) VALUES (?, ?, 'admin')").bind(email, Date.now()).run(); return json({ ok: true }); }
+    if (m === "POST") return json({ ok: true });
+    if (m === "DELETE") {
+      if (target && target.role === "owner") return json({ error: "super_admin_protege" }, 403);
+      await env.DB.prepare("DELETE FROM admins WHERE email = ?").bind(email).run();
+      return json({ ok: true });
+    }
+  }
+
+  if (p === "/api/qcm" && m === "GET") {
+    return json((await env.DB.prepare(
+      `SELECT q.slug, q.titre, q.statut, q.created_at,
+        (SELECT COUNT(*) FROM questions WHERE questionnaire_id = q.id) AS nb_questions,
+        (SELECT COUNT(*) FROM reponses WHERE questionnaire_id = q.id) AS nb_reponses
+       FROM questionnaires q ORDER BY q.id DESC`).all()).results);
+  }
+  if (p === "/api/qcm" && m === "POST") return createQcm(request, env, s);
+
+  const mm = p.match(/^\/api\/qcm\/([a-z0-9-]{3,50})(?:\/(stats|export|statut))?$/);
+  if (mm) {
+    const q = await env.DB.prepare("SELECT id FROM questionnaires WHERE slug = ?").bind(mm[1]).first();
+    if (!q) return json({ error: "introuvable" }, 404);
+    if (mm[2] === "stats" && m === "GET") return stats({ env, qid: q.id });
+    if (mm[2] === "export" && m === "GET") return exporter({ env, qid: q.id, slug: mm[1] });
+    if (mm[2] === "statut" && m === "POST") {
+      const b = await request.json().catch(() => ({}));
+      if (!["actif", "clos"].includes(b.statut)) return json({ error: "statut_invalide" }, 400);
+      await env.DB.prepare("UPDATE questionnaires SET statut = ? WHERE id = ?").bind(b.statut, q.id).run();
+      return json({ ok: true });
+    }
+    if (!mm[2] && m === "DELETE") {
+      const { n } = await env.DB.prepare("SELECT COUNT(*) AS n FROM reponses WHERE questionnaire_id = ?").bind(q.id).first();
+      if (n > 0) return json({ error: "a_des_reponses" }, 409);
+      await env.DB.batch([
+        env.DB.prepare("DELETE FROM questions WHERE questionnaire_id = ?").bind(q.id),
+        env.DB.prepare("DELETE FROM questionnaires WHERE id = ?").bind(q.id),
+      ]);
+      return json({ ok: true });
+    }
+  }
+  return json({ error: "introuvable" }, 404);
+}
+
+async function createQcm(request, env, s) {
+  const b = (await request.json().catch(() => null)) || {};
+  const titre = String(b.titre || "").trim().slice(0, 120), slug = String(b.slug || "").trim();
+  const qs = Array.isArray(b.questions) ? b.questions : [];
+  if (!titre || !/^[a-z0-9-]{3,50}$/.test(slug) || qs.length < 1 || qs.length > 50) return json({ error: "donnees_invalides" }, 400);
+  const clean = [];
+  for (const q of qs) {
+    const texte = String(q.texte || "").trim().slice(0, 300);
+    const options = [...new Set((Array.isArray(q.options) ? q.options : []).map(o => String(o).trim().slice(0, 100)).filter(Boolean))].slice(0, 10);
+    if (!texte || options.length + (q.autre ? 1 : 0) < 2) return json({ error: "question_invalide", texte }, 400);
+    clean.push({ texte, multiple: q.multiple ? 1 : 0, autre: q.autre ? 1 : 0, options });
+  }
+  if (await env.DB.prepare("SELECT 1 FROM questionnaires WHERE slug = ?").bind(slug).first()) return json({ error: "adresse_prise" }, 409);
+  await env.DB.batch([
+    env.DB.prepare("INSERT INTO questionnaires (slug, titre, statut, created_by, created_at) VALUES (?, ?, 'brouillon', ?, ?)").bind(slug, titre, s.email, Date.now()),
+    ...clean.map((q, i) => env.DB.prepare(
+      "INSERT INTO questions (questionnaire_id, position, texte, multiple, autre, options) VALUES ((SELECT id FROM questionnaires WHERE slug = ?), ?, ?, ?, ?, ?)"
+    ).bind(slug, i, q.texte, q.multiple, q.autre, JSON.stringify(q.options))),
+  ]);
+  return json({ ok: true, slug });
+}

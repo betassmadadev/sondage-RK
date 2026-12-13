@@ -73,19 +73,8 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 const ENDPOINT = "/api/submit";
 // ==================================
 
-const Q = [
- {t:"Quelle est votre tranche d'âge ?",o:["Moins de 18 ans","18 à 25 ans","26 à 35 ans","36 à 50 ans","Plus de 50 ans"]},
- {t:"Quelle est votre situation ?",o:["Étudiant(e)","Salarié(e)","Entrepreneur ou commerçant(e)","Sans emploi"],other:1},
- {t:"Dans quelle ville habitez-vous ?",o:["Antsirabe"],other:1,ol:"Autre ville"},
- {t:"Quels produits achetez-vous le plus souvent ?",h:"Plusieurs réponses possibles.",m:1,o:["Vêtements et chaussures","Téléphones et électronique","Alimentation","Beauté et cosmétiques","Maison et décoration"],other:1},
- {t:"Où achetez-vous habituellement ?",h:"Plusieurs réponses possibles.",m:1,o:["En boutique","Sur les réseaux sociaux","Sur un site web","Auprès de connaissances"],other:1},
- {t:"Quel est votre principal problème quand vous achetez ?",o:["Prix trop élevés","Manque de choix","Délais trop longs","Manque de confiance","Difficulté de paiement"],other:1},
- {t:"Quels services vous seraient les plus utiles ?",h:"Plusieurs réponses possibles.",m:1,o:["Livraison à domicile","Paiement échelonné","Conseil personnalisé","Service après-vente","Formation"],other:1},
- {t:"Combien seriez-vous prêt(e) à payer pour un service qui résout votre principal problème ?",o:["Moins de 10 000 Ar","10 000 à 50 000 Ar","50 000 à 150 000 Ar","Plus de 150 000 Ar"]},
- {t:"Par quel canal préférez-vous être contacté(e) ?",o:["WhatsApp","Facebook","Appel","SMS","Email"]},
- {t:"Seriez-vous intéressé(e) par un nouveau service de notre part ?",o:["Oui, certainement","Peut-être","Non"]}
-];
-const A = Q.map(() => ({sel: [], other: ""}));
+let Q = [], A = [], TITRE = "";
+const SLUG = (location.pathname.match(/^\/q\/([a-z0-9-]+)/) || [])[1] || "";
 // Identifiant aléatoire de l'appareil (aucune donnée personnelle), pour éviter les réponses multiples
 function store(k, v){ try{ if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); }catch(e){ return null; } }
 function deviceId(){
@@ -142,6 +131,7 @@ function syncOther(){
 
 async function send(){
   const payload = {
+    slug: SLUG,
     deviceId: deviceId(),
     reponses: Q.map((q, k) => ({
       question: q.t,
@@ -160,7 +150,7 @@ async function send(){
 }
 
 function fin(deja){
-  store("qcm_done", "1");
+  store("qcm_done_" + SLUG, "1");
   if (deja){
     $("endTitle").textContent = "Vous avez déjà répondu";
     $("endMsg").textContent = "Une seule réponse par appareil est comptée. Merci de votre participation.";
@@ -185,7 +175,25 @@ $("next").addEventListener("click", async () => {
     : "L'envoi a échoué. Vérifiez votre connexion et réessayez.";
 });
 
-if (store("qcm_done")) fin(true);
+async function boot(){
+  const fail = (t, m) => { $("endTitle").textContent = t; $("endMsg").textContent = m; show("end"); };
+  $("start").disabled = true;
+  if (!SLUG) return fail("Questionnaire introuvable", "Utilisez le lien complet du questionnaire.");
+  if (store("qcm_done_" + SLUG)) return fin(true);
+  try{
+    const r = await fetch("/api/q/" + SLUG, {cache: "no-store"});
+    if (!r.ok) return fail("Questionnaire indisponible", "Ce questionnaire n'existe pas ou n'est plus ouvert.");
+    const d = await r.json();
+    TITRE = d.titre; document.title = TITRE;
+    Q = d.questions.map(q => ({t: q.texte, m: q.multiple ? 1 : 0, h: q.multiple ? "Plusieurs réponses possibles." : "", o: q.options, other: q.autre ? 1 : 0}));
+    A = Q.map(() => ({sel: [], other: ""}));
+    document.querySelector("#intro h1").textContent = TITRE;
+    document.querySelector("#intro p").textContent = Q.length + " questions, environ " + Math.max(1, Math.round(Q.length * 0.3)) + " minutes. Vos réponses sont anonymes : nous ne demandons ni votre nom ni votre numéro.";
+    document.querySelector("[role=progressbar]").setAttribute("aria-valuemax", Q.length);
+    $("start").disabled = false;
+  }catch(e){ fail("Connexion impossible", "Vérifiez votre connexion, puis rechargez la page."); }
+}
+boot();
 </script>
 </body>
 </html>

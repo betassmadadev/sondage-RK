@@ -6,7 +6,14 @@ compatibility_date = "2025-09-01"
 directory = "./public"
 binding = "ASSETS"
 
+[vars]
+# Adresse du site public (pour afficher le lien de chaque QCM). Sans "/" final.
+PUBLIC_URL = "https://REMPLACEZ-PAR-L-ADRESSE-DU-SITE-PUBLIC"
+
+# Même base D1 que le questionnaire public : mettre exactement le même database_id.
 [[d1_databases]]
 binding = "DB"
 database_name = "qcm-etudemarcher"
 database_id = "31706fbe-279c-4ee1-8621-89a87326b4a1"
+# Dossier des migrations, partagé avec qcm-database : appliquées par la commande de déploiement (voir INSTALLATION.md).
+migrations_dir = "../qcm-database/migrations"

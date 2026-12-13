@@ -3,20 +3,17 @@
 const json = (o, status = 200) =>
   new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 
-function sameToken(a, b) {
+export function sameToken(a, b) {
   if (a.length !== b.length) return false;
   let d = 0;
   for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return d === 0;
 }
 
-export async function onRequestGet({ request, env }) {
-  const token = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
-  if (!env.ADMIN_TOKEN || !sameToken(token, env.ADMIN_TOKEN)) return json({ error: "non_autorise" }, 401);
-
+export async function onRequestGet({ env, qid }) {
   const { results } = await env.DB
-    .prepare("SELECT created_at, data FROM reponses ORDER BY id DESC LIMIT 10000")
-    .all();
+    .prepare("SELECT created_at, data FROM reponses WHERE questionnaire_id = ? ORDER BY id DESC LIMIT 10000")
+    .bind(qid).all();
 
   const total = results.length;
   const debutJour = new Date(); debutJour.setUTCHours(0, 0, 0, 0);

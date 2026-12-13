@@ -50,3 +50,16 @@ Dans l'éditeur d'un brouillon, section « Bilan de fin » : **Proposer les prof
 - `public/vendor/jspdf.umd.min.js` : jsPDF 4.2.1, licence MIT.
 - `public/vendor/qrcode.js` : QR Code Generator de Kazuhiko Arase (2.0.4, licence MIT), servi par le site lui-même. « QR Code » est une marque déposée de DENSO WAVE.
 
+## Tableau de bord et résultats
+- **Tableau de bord** : réponses du jour, des 7 derniers jours (comparées aux 7 d'avant), total, QCM actifs ; courbe de tous les QCM sur une période au choix ; « À surveiller » (clôtures proches, QCM actifs sans réponse, brouillons).
+- **Liste** : courbe des 14 derniers jours par QCM, dernière réponse, date de clôture ; tri (récents, dernière réponse, réponses, nom) ; un bouton principal, « Partager » et le menu « ⋯ » (tester, modifier, **dupliquer**, affiche A4, activer/clôturer, supprimer).
+- **Dupliquer** (`POST /api/qcm/<adresse>/dupliquer`) : copie en brouillon (questions, bilan, réglages sans date de clôture), adresse `<adresse>-copie`.
+- **Période** (7 j, 30 j, 90 j, depuis le début ; retenue sur l'appareil) : `?periode=` sur `/api/qcm/<adresse>/stats` et `/api/activite`. Sur une longue période, la courbe passe par semaine puis par mois ; la moyenne par jour est affichée.
+- **Résultats**, un graphique par type de question (type détecté d'après les choix, `src/api/stats.js`) :
+  - choix unique : barres classées, la plus forte en ambre ; échelle ordonnée (âges, fréquences…) : colonnes dans l'ordre ;
+  - échelle d'accord / satisfaction : barre divergente centrée sur le neutre ; oui / non : barre en deux parts ;
+  - plusieurs réponses : % des répondants ; question facultative : taux de réponse ;
+  - profils du bilan obtenus (même calcul que la page publique), mots fréquents et recherche dans la zone libre, heures de réponse (Madagascar) ;
+  - « Voir le tableau » sous chaque graphique ; export **Excel** en plus du CSV.
+- Couleurs des graphiques : bleu `#2b5c94` / ambre `#c87510` (clair), `#4f8be0` / `#d4881a` (sombre), validées pour le daltonisme.
+

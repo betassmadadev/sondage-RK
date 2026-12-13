@@ -22,6 +22,10 @@ Dans l'éditeur d'un brouillon, section « Bilan de fin » : **Proposer les prof
 
 ## Profils du bilan
 - Jusqu'à **8 profils** par QCM.
-- **Illustration** : cliquez sur l'image d'un profil pour choisir une illustration 3D (Fluent Emoji), ou collez n'importe quel emoji. L'éditeur indique si l'illustration 3D existe ; sinon, l'emoji simple sera affiché.
-- Les fichiers `/bilan/...` (illustrations, graphique) viennent du site public par la liaison `SITE_PUBLIC` : rien à copier ici.
+- **Illustration** : cliquez sur l'image d'un profil. Deux onglets :
+  - **Vos illustrations** : la bibliothèque de l'équipe, gardée dans la base (table `illustrations`, migration 0004), partagée par tous les QCM. « + Ajouter des illustrations » accepte SVG, PNG, WebP et JPG (1,5 Mo au plus) ; les PNG/JPG/WebP sont réduits à 900 px et convertis en WebP avant l'envoi. Les SVG qui contiennent du code ou des liens externes sont refusés. Le × retire une image (les profils qui l'utilisaient affichent leur emoji).
+  - **Illustrations 3D** : Fluent Emoji, ou n'importe quel emoji collé. L'emoji sert aussi de secours si l'illustration manque.
+- **IA** : en « Proposer les profils et les liens », l'IA reçoit les noms de la bibliothèque et choisit une illustration par profil. Donnez donc des noms parlants aux images (le nom du fichier est repris, modifiable ensuite).
+- Sources conseillées : unDraw (licence libre, sans mention ; couleur réglable sur undraw.co avant téléchargement) et Open Doodles (CC0). Téléchargez les images une à une sur leur site : leurs licences interdisent de reprendre toute la collection.
+- Les fichiers `/bilan/...` et `/illustration/<n°>` viennent du site public par la liaison `SITE_PUBLIC` : rien à copier ici.
 

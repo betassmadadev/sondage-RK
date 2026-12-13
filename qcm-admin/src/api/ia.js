@@ -1,5 +1,6 @@
 // Assistant IA du bilan (Workers AI) : propose les profils et relie chaque choix à un profil.
-// POST /api/ia/bilan : {mode: "tout" | "liens", titre, questions: [{texte, options[]}], profils?: [{nom, texte}]}
+// POST /api/ia/bilan : {mode: "tout" | "liens", titre, questions: [{texte, options[]}], profils?: [{nom, texte}], illustrations?: [{id, nom}]}
+// En mode « tout », l'IA choisit aussi l'illustration de chaque profil dans la bibliothèque (par son nom).
 // GET  /api/ia/roue  : état de la roue de modèles.
 //
 // ROUE DE MODÈLES : la liste est parcourue du modèle le plus performant au moins performant.
@@ -80,14 +81,18 @@ function extraireJson(t) {
 }
 
 // Vérifie et nettoie la proposition : une mauvaise sortie ne passe jamais. Renvoie null si inutilisable.
-function valider(sortie, mode, qs, profilsDonnes) {
+function valider(sortie, mode, qs, profilsDonnes, illus = []) {
   const j = extraireJson(texteDe(sortie));
   if (!j) return null;
   let profils = profilsDonnes;
   if (mode === "tout") {
     profils = (Array.isArray(j.profils) ? j.profils : []).slice(0, 8).map(p => ({
       emoji: txt(p?.emoji, 8), nom: txt(p?.nom, 40), texte: txt(p?.texte, 300),
+      illustration: (() => { const n = Number(p?.illustration); return illus.some(x => x.id === n) ? n : null; })(),
     }));
+    // Une même illustration ne sert qu'à un profil : on garde la première.
+    const vues = new Set();
+    profils.forEach(p => { if (p.illustration !== null) { if (vues.has(p.illustration)) p.illustration = null; else vues.add(p.illustration); } });
     if (profils.length < 2 || profils.some(p => !p.nom)) return null;
   }
   const points = qs.map((q, i) => q.options.map((_, k) => {
@@ -101,7 +106,7 @@ function valider(sortie, mode, qs, profilsDonnes) {
 }
 
 // ---------- Consignes données au modèle ----------
-function consignes(mode, titre, qs, profils) {
+function consignes(mode, titre, qs, profils, illus = []) {
   const liste = qs.map((q, i) => !q.texte || !q.options.length ? "" :
     "Q" + (i + 1) + ". " + q.texte + "\n" + q.options.map((o, k) => "  " + k + " : " + o).join("\n")).filter(Boolean).join("\n");
   const regles = [
@@ -117,8 +122,14 @@ function consignes(mode, titre, qs, profils) {
       "2) relie chaque choix à l'un de ces profils (numéro 0, 1, 2...) ou à -1 s'il ne dit rien de précis sur la personne.",
       "Chaque profil : « emoji » (UN seul emoji courant qui le représente bien : un personnage métier comme 🧑‍🌾 ou 🧑‍💻, un animal ou un objet ; sans couleur de peau),",
       "« nom » (40 caractères max), « texte » (description à la deuxième personne, « Vous... », 300 caractères max).",
+      ...(illus.length ? [
+        "« illustration » : le numéro de l'image de la bibliothèque qui représente le mieux le profil (une image différente par profil), ou null si aucune ne convient.",
+        "Bibliothèque d'images (numéro : description) :", ...illus.map(x => "  " + x.id + " : " + x.nom),
+      ] : []),
       "Chaque profil doit être relié à plusieurs choix, dans plusieurs questions.",
-      'Réponds UNIQUEMENT par un objet JSON : {"profils":[{"emoji":"..","nom":"..","texte":".."}],"points":[[..],[..]]}',
+      illus.length
+        ? 'Réponds UNIQUEMENT par un objet JSON : {"profils":[{"emoji":"..","nom":"..","texte":"..","illustration":12}],"points":[[..],[..]]}'
+        : 'Réponds UNIQUEMENT par un objet JSON : {"profils":[{"emoji":"..","nom":"..","texte":".."}],"points":[[..],[..]]}',
     );
   } else {
     regles.push(
@@ -147,6 +158,8 @@ export async function onRequestPost({ request, env }) {
     options: (Array.isArray(q?.options) ? q.options : []).slice(0, 10).map(o => txt(o, 100)).filter(Boolean),
   }));
   if (!qs.some(q => q.texte && q.options.length >= 2)) return json({ error: "donnees_invalides" }, 400);
+  const illus = mode === "tout" ? (Array.isArray(b.illustrations) ? b.illustrations : []).slice(0, 80)
+    .map(x => ({ id: Number(x?.id), nom: txt(x?.nom, 60) })).filter(x => Number.isInteger(x.id) && x.id > 0 && x.nom) : [];
   let profils = [];
   if (mode === "liens") {
     profils = (Array.isArray(b.profils) ? b.profils : []).slice(0, 8).map(p => ({ nom: txt(p?.nom, 40), texte: txt(p?.texte, 300) }));
@@ -155,7 +168,7 @@ export async function onRequestPost({ request, env }) {
 
   const messages = [
     { role: "system", content: "Tu réponds uniquement par du JSON valide, sans explication." },
-    { role: "user", content: consignes(mode, txt(b.titre, 120), qs, profils) },
+    { role: "user", content: consignes(mode, txt(b.titre, 120), qs, profils, illus) },
   ];
   const liste = listeModeles(env), enPause = await pauses(env), essais = [];
 
@@ -164,7 +177,7 @@ export async function onRequestPost({ request, env }) {
     if (p) { essais.push({ modele, etat: "pause", raison: p.raison }); continue; }
     try {
       const sortie = await Promise.race([env.AI.run(modele, { messages, max_tokens: 4000, temperature: 0.3 }), delai(DELAI_MODELE_MS)]);
-      const ok = valider(sortie, mode, qs, profils);
+      const ok = valider(sortie, mode, qs, profils, illus);
       if (!ok) { essais.push({ modele, etat: "reponse_inutilisable" }); continue; } // on passe au suivant, sans pause
       return json({ ok: true, modele, essais, ...ok });
     } catch (e) {

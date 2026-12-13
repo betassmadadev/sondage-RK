@@ -127,6 +127,19 @@ select{min-height:36px;padding:4px 8px;border:1px solid var(--line);border-radiu
 #galerie .grille .vis{width:52px;height:52px;font-size:2.2rem}
 #galerie .apercu{display:flex;gap:12px;align-items:center}
 #galerie label.bloc{display:grid;gap:4px}
+#galerie .onglets{margin:12px 0}
+label.fichier{display:inline-flex;align-items:center;min-height:34px;padding:4px 11px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-weight:600;font-size:.85rem;cursor:pointer;position:relative}
+label.fichier:hover{border-color:var(--brand)}
+label.fichier:focus-within{outline:2px solid var(--brand);outline-offset:2px}
+label.fichier input{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+#galerie .ajout{justify-content:flex-start;gap:12px;margin:10px 0 0}
+#galerie .lib{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+#galerie .lib .it{position:relative}
+#galerie .lib .it>button:first-child{width:100%}
+#galerie .lib .vis{width:110px;height:80px}
+#galerie .lib .suppr{position:absolute;top:4px;right:4px;min-height:26px;width:26px;padding:0;border-radius:50%;font-size:.9rem;color:var(--bad)}
+#galerie .apercu{margin-top:10px}
+.pic .vis.illu{object-fit:contain}
 #galerie .apercu .vis{width:64px;height:64px;flex:none}
 .ia{display:grid;gap:8px;margin-top:6px;padding-top:12px;border-top:1px solid var(--line)}
 .savebar{position:sticky;bottom:0;background:var(--bg);padding:12px 0;border-top:1px solid var(--line)}
@@ -249,10 +262,19 @@ select{min-height:36px;padding:4px 8px;border:1px solid var(--line);border-radiu
 </div>
 <dialog id="galerie" aria-labelledby="gal-t">
   <h3 id="gal-t" style="margin:0">Illustration du profil</h3>
-  <p class="muted" style="margin:4px 0 0">Illustrations 3D (Fluent Emoji de Microsoft). Choisissez-en une, ou collez n'importe quel emoji ci-dessous.</p>
-  <div class="grille" id="gal-grille"></div>
-  <div class="apercu"><span id="gal-apercu"></span><label class="bloc" style="flex:1">Autre emoji<input type="text" id="gal-emoji" maxlength="8" placeholder="Collez un emoji, par ex. 🧑‍🌾"></label></div>
-  <p class="muted" id="gal-info" aria-live="polite"></p>
+  <div class="tools seg onglets" role="tablist"><button id="tab-lib" role="tab" class="on">Vos illustrations</button><button id="tab-3d" role="tab">Illustrations 3D</button></div>
+  <div id="pan-lib">
+    <p class="muted" style="margin:0">La bibliothèque de l'équipe, partagée par tous les QCM. Ajoutez des illustrations unDraw, Open Doodles ou les vôtres (SVG, PNG, WebP ou JPG).</p>
+    <div class="rowx ajout"><label class="btn small fichier">+ Ajouter des illustrations<input type="file" id="gal-fichiers" accept=".svg,.png,.webp,.jpg,.jpeg,image/svg+xml,image/png,image/webp,image/jpeg" multiple></label>
+      <label>Source <select id="gal-source"><option>unDraw</option><option>Open Doodles</option><option>Autre</option></select></label></div>
+    <div class="grille lib" id="gal-lib"></div>
+  </div>
+  <div id="pan-3d" hidden>
+    <p class="muted" style="margin:0">Illustrations 3D (Fluent Emoji de Microsoft). Choisissez-en une, ou collez n'importe quel emoji ci-dessous.</p>
+    <div class="grille" id="gal-grille"></div>
+    <label class="bloc">Autre emoji<input type="text" id="gal-emoji" maxlength="8" placeholder="Collez un emoji, par ex. 🧑‍🌾"></label>
+  </div>
+  <div class="apercu"><span id="gal-apercu"></span><p class="muted" id="gal-info" aria-live="polite" style="margin:0"></p></div>
   <div class="rowx"><button id="gal-annuler">Annuler</button><button class="go" id="gal-ok">Choisir</button></div>
 </dialog>
 <div id="toast" role="status"></div>
@@ -450,27 +472,103 @@ function visuel(emoji){
   img.addEventListener("error", () => img.replaceWith(secours()), {once: true});
   return img;
 }
-function choisirVisuel(actuel, valider){
-  const d = $("galerie"), g = $("gal-grille"), champ = $("gal-emoji"), info = $("gal-info");
-  let choix = String(actuel || "").trim();
+// Image d'un profil : son illustration de la bibliothèque, sinon l'illustration 3D de son emoji.
+function visuelProfil(p){
+  if (!(p && Number.isInteger(p.illustration))) return visuel(p && p.emoji);
+  const img = document.createElement("img"); img.className = "vis illu"; img.alt = ""; img.loading = "lazy"; img.src = "/illustration/" + p.illustration;
+  img.addEventListener("error", () => img.replaceWith(visuel(p.emoji)), {once: true});
+  return img;
+}
+
+// ----- Bibliothèque d'illustrations (table illustrations, servies par le site public) -----
+let biblio = null;
+async function chargerBiblio(force){
+  if (biblio && !force) return biblio;
+  try{ const r = await call("/api/illustrations"); biblio = r.ok ? await r.json() : []; }catch(e){ biblio = biblio || []; }
+  return biblio;
+}
+const b64 = octets => { let t = ""; for (let i = 0; i < octets.length; i += 0x8000) t += String.fromCharCode(...octets.subarray(i, i + 0x8000)); return btoa(t); };
+// Les images PNG/JPG/WebP sont réduites (900 px au plus) et converties en WebP avant l'envoi : plus légères pour les téléphones.
+async function preparerImage(f){
+  if (f.type === "image/svg+xml" || /\.svg$/i.test(f.name)) return {type: "image/svg+xml", data: b64(new Uint8Array(await f.arrayBuffer()))};
+  const bmp = await createImageBitmap(f), k = Math.min(1, 900 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  const blob = await new Promise(ok => c.toBlob(ok, "image/webp", 0.9));
+  if (!blob || blob.type !== "image/webp") return {type: f.type, data: b64(new Uint8Array(await f.arrayBuffer()))};
+  return {type: "image/webp", data: b64(new Uint8Array(await blob.arrayBuffer()))};
+}
+const nomFichier = n => n.replace(/\.[a-z0-9]+$/i, "").replace(/^undraw_/i, "").replace(/[_-]+/g, " ").replace(/\s+[a-z0-9]{6,}$/i, "").trim().slice(0, 60) || "Illustration";
+const ERREURS_ILLU = {trop_lourd: "image trop lourde (1,5 Mo au plus)", svg_refuse: "SVG refusé (il contient du code ou des liens externes)", type_refuse: "format non accepté", nom_manquant: "nom manquant"};
+
+function choisirVisuel(profil, valider){
+  const d = $("galerie"), g = $("gal-grille"), lib = $("gal-lib"), champ = $("gal-emoji"), info = $("gal-info");
+  let choix = {emoji: String(profil.emoji || "").trim(), illustration: Number.isInteger(profil.illustration) ? profil.illustration : null};
+  const onglet = n => {
+    $("tab-lib").classList.toggle("on", n === "lib"); $("tab-3d").classList.toggle("on", n === "3d");
+    $("tab-lib").setAttribute("aria-selected", String(n === "lib")); $("tab-3d").setAttribute("aria-selected", String(n === "3d"));
+    $("pan-lib").hidden = n !== "lib"; $("pan-3d").hidden = n !== "3d";
+  };
   const maj = async () => {
-    $("gal-apercu").replaceChildren(visuel(choix));
-    g.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.e === choix)));
+    $("gal-apercu").replaceChildren(visuelProfil(choix));
+    lib.querySelectorAll(".it>button:first-child").forEach(b => b.setAttribute("aria-pressed", String(Number(b.dataset.id) === choix.illustration)));
+    g.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(choix.illustration === null && b.dataset.e === choix.emoji)));
+    if (choix.illustration !== null){ const x = (biblio || []).find(i => i.id === choix.illustration); info.textContent = "Illustration : " + (x ? x.nom : "n° " + choix.illustration) + (choix.emoji ? " (secours : " + choix.emoji + ")" : ""); return; }
     const l = await chargerListe();
-    info.textContent = !choix ? "" : l.has(codeEmoji(choix)) ? "Illustration 3D disponible." : "Pas d'illustration 3D pour cet emoji : l'emoji simple sera affiché.";
+    info.textContent = !choix.emoji ? "" : l.has(codeEmoji(choix.emoji)) ? "Illustration 3D disponible." : "Pas d'illustration 3D pour cet emoji : l'emoji simple sera affiché.";
+  };
+  const dessinerLib = async force => {
+    const liste = await chargerBiblio(force);
+    lib.textContent = "";
+    if (!liste.length) lib.append(el("p", "muted", "Aucune illustration pour l'instant. Ajoutez-en avec le bouton ci-dessus."));
+    liste.forEach(x => {
+      const it = el("div", "it"), b = el("button"); b.type = "button"; b.dataset.id = x.id; b.title = x.nom + (x.source ? " · " + x.source : "");
+      b.append(visuelProfil({illustration: x.id, emoji: "🖼️"}), el("span", "", x.nom));
+      b.addEventListener("click", () => { choix.illustration = x.id; maj(); });
+      const sup = el("button", "suppr", "×"); sup.type = "button"; sup.title = "Retirer de la bibliothèque"; sup.setAttribute("aria-label", "Retirer " + x.nom);
+      sup.addEventListener("click", async () => {
+        if (!confirm("Retirer « " + x.nom + " » de la bibliothèque ? Les profils qui l'utilisent afficheront leur emoji.")) return;
+        const r = await call("/api/illustrations/" + x.id, {method: "DELETE"});
+        if (!r.ok){ toast("Suppression impossible"); return; }
+        if (choix.illustration === x.id) choix.illustration = null;
+        await dessinerLib(true); maj();
+      });
+      it.append(b, sup); lib.append(it);
+    });
+    maj();
+  };
+  $("gal-fichiers").value = "";
+  $("gal-fichiers").onchange = async e => {
+    const fichiers = [...e.target.files]; if (!fichiers.length) return;
+    let ok = 0, dernier = null; const ko = [];
+    for (const f of fichiers){
+      info.textContent = "Envoi de « " + f.name + " »…";
+      try{
+        const img = await preparerImage(f);
+        const r = await post("/api/illustrations", {nom: nomFichier(f.name), source: $("gal-source").value, ...img});
+        const d2 = await r.json().catch(() => ({}));
+        if (r.ok){ ok++; dernier = d2.id; } else ko.push(f.name + " : " + (ERREURS_ILLU[d2.error] || "refusée"));
+      }catch(err){ ko.push(f.name + " : lecture impossible"); }
+    }
+    e.target.value = "";
+    if (dernier) choix.illustration = dernier;
+    await dessinerLib(true);
+    info.textContent = (ok ? ok + " illustration(s) ajoutée(s)." : "") + (ko.length ? " Refusées : " + ko.join(" ; ") : "");
   };
   g.textContent = "";
   GALERIE.forEach(([e, nom]) => {
     const b = el("button"); b.type = "button"; b.dataset.e = e; b.title = nom;
     b.append(visuel(e), el("span", "", nom));
-    b.addEventListener("click", () => { choix = e; champ.value = e; maj(); });
+    b.addEventListener("click", () => { choix = {emoji: e, illustration: null}; champ.value = e; maj(); });
     g.append(b);
   });
-  champ.value = choix;
-  champ.oninput = () => { choix = champ.value.trim(); maj(); };
+  champ.value = choix.emoji;
+  champ.oninput = () => { choix = {emoji: champ.value.trim(), illustration: null}; maj(); };
+  $("tab-lib").onclick = () => onglet("lib"); $("tab-3d").onclick = () => onglet("3d");
   $("gal-annuler").onclick = () => d.close();
   $("gal-ok").onclick = () => { d.close(); valider(choix); };
-  maj(); d.showModal();
+  onglet(choix.illustration === null && choix.emoji ? "3d" : "lib");
+  dessinerLib(); d.showModal();
 }
 
 function drawBilan(){
@@ -496,13 +594,13 @@ function drawBilan(){
     });
     const pic = el("button", "pic"); pic.type = "button"; pic.title = "Changer l'illustration";
     pic.setAttribute("aria-label", "Illustration du profil " + (k + 1) + " : changer");
-    pic.append(visuel(p.emoji));
-    pic.addEventListener("click", () => choisirVisuel(p.emoji, e => { p.emoji = e; edit.modifie = true; pic.replaceChildren(visuel(e)); }));
+    pic.append(visuelProfil(p));
+    pic.addEventListener("click", () => choisirVisuel(p, c => { p.emoji = c.emoji; p.illustration = c.illustration; edit.modifie = true; pic.replaceChildren(visuelProfil(p)); }));
     row.append(pic, champ("nom", "Nom du profil", 40), del, champ("texte", "Description affichée à la personne", 300));
     box.append(row);
   });
   const add = el("button", "", "+ Ajouter un profil"); add.disabled = b.profils.length >= MAX_PROFILS;
-  add.addEventListener("click", () => { b.profils.push({nom: "", emoji: "", texte: ""}); edit.modifie = true; drawBilan(); drawEdit(); });
+  add.addEventListener("click", () => { b.profils.push({nom: "", emoji: "", texte: "", illustration: null}); edit.modifie = true; drawBilan(); drawEdit(); });
   box.append(add);
   // Assistant IA : propose les profils et/ou relie les choix (l'administrateur relit et corrige avant d'enregistrer).
   const ia = el("div", "ia"), ligne = el("div", "tools"), st = el("div", "muted");
@@ -543,7 +641,8 @@ async function demanderIA(mode){
   boutons.forEach(x => x.disabled = true);
   messageIA("L'IA réfléchit… (jusqu'à une minute)");
   try{
-    const r = await post("/api/ia/bilan", {mode, titre: $("e-titre").value, questions: qs, profils: b.profils.map(p => ({nom: p.nom.trim(), texte: p.texte}))});
+    const illus = mode === "tout" ? (await chargerBiblio()).slice(0, 80).map(x => ({id: x.id, nom: x.nom})) : [];
+    const r = await post("/api/ia/bilan", {mode, titre: $("e-titre").value, questions: qs, illustrations: illus, profils: b.profils.map(p => ({nom: p.nom.trim(), texte: p.texte}))});
     const d = await r.json().catch(() => ({}));
     if (edit !== courant) return; // l'éditeur a été quitté pendant l'attente
     if (!r.ok){
@@ -557,7 +656,7 @@ async function demanderIA(mode){
     if (signature !== JSON.stringify(edit.questions.map(q => ({texte: q.texte.trim(), options: lignes(q.options).slice(0, 10)})))){
       messageIA("Les questions ont changé pendant l'attente : relancez l'IA."); return;
     }
-    if (mode === "tout") b.profils = d.profils.map(p => ({emoji: p.emoji, nom: p.nom, texte: p.texte}));
+    if (mode === "tout") b.profils = d.profils.map(p => ({emoji: p.emoji, nom: p.nom, texte: p.texte, illustration: Number.isInteger(p.illustration) ? p.illustration : null}));
     edit.questions.forEach((q, i) => { q.liens = lignes(q.options).map((_, k) => d.points[i]?.[k] ?? -1); });
     const sauts = (d.essais || []).map(e => nomModele(e.modele) + " " + (RAISONS[e.etat] || e.etat));
     messageIA("Proposition de " + nomModele(d.modele) + (sauts.length ? " (bascule : " + sauts.join(", ") + ")" : "") + ". Relisez et corrigez avant d'enregistrer.");

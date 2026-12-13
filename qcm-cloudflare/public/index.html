@@ -64,6 +64,8 @@ span.visuel{width:auto;height:auto;line-height:1}
 .hero .emo{display:flex;justify-content:center}
 .hero .emo .visuel{width:132px;height:132px;font-size:5rem;filter:drop-shadow(0 10px 14px rgba(31,58,95,.18))}
 .second{display:inline-block;max-width:100%;margin-top:4px;padding:6px 16px;border-radius:18px;background:var(--sel);font-size:.95rem;line-height:1.6}
+.hero .emo .visuel.illu{width:100%;max-width:300px;height:210px;filter:none}
+.second .visuel.illu{width:34px;height:30px}
 .second .visuel{width:26px;height:26px;font-size:1.3rem;margin:-4px 4px 0}
 .graph.barres{height:150px}
 .graph{position:relative;height:300px;margin:6px 0 10px}
@@ -318,6 +320,14 @@ function chargerLibsBilan(){
 function codeEmoji(e){
   return [...String(e || "")].map(c => c.codePointAt(0).toString(16)).filter(h => h !== "fe0f" && !/^1f3f[b-f]$/.test(h)).join("-");
 }
+// Image d'un profil : son illustration de la bibliothèque si elle existe, sinon l'illustration 3D de son emoji.
+function visuelProfil(p){
+  if (!(p && Number.isInteger(p.illustration))) return visuel(p && p.emoji);
+  const img = noeud("img", "visuel illu");
+  img.alt = ""; img.decoding = "async"; img.src = "/illustration/" + p.illustration;
+  img.addEventListener("error", () => img.replaceWith(visuel(p.emoji)), {once: true});
+  return img;
+}
 function visuel(emoji){
   const e = String(emoji || "").trim() || "✨";
   const secours = () => noeud("span", "visuel", e);
@@ -361,13 +371,13 @@ function dessinerBilan(box){
     zoneImage = noeud("div", "partage");
     box.append(zoneImage);
     const hero = carte("hero", zoneImage);
-    const emo = noeud("div", "emo"); emo.append(visuel(p.emoji));
+    const emo = noeud("div", "emo"); emo.append(visuelProfil(p));
     hero.append(emo, noeud("div", "muted", "Votre profil"), noeud("h2", "", p.nom), noeud("p", "", p.texte));
     // Second profil : affiché s'il pèse au moins la moitié du premier.
     if (b2 !== undefined && r.scores[b2] > 0 && r.scores[b2] >= r.scores[b1] / 2){
       const egal = Math.abs(r.scores[b2] - r.scores[b1]) < 1e-9;
       const s = noeud("div", "second");
-      s.append(document.createTextNode(egal ? "À égalité avec" : "Avec une touche de"), visuel(r.profils[b2].emoji), noeud("strong", "", r.profils[b2].nom));
+      s.append(document.createTextNode(egal ? "À égalité avec" : "Avec une touche de"), visuelProfil(r.profils[b2]), noeud("strong", "", r.profils[b2].nom));
       hero.append(s);
     }
     const c = carte("", zoneImage);

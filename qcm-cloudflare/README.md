@@ -16,6 +16,6 @@ Calculé sur l'appareil du visiteur, rien de plus n'est envoyé.
 - **Calcul** : chaque question pèse 1 point ; avec plusieurs réponses, le point est partagé entre les profils choisis. En cas d'égalité, le profil présent dans le plus de questions l'emporte, puis le plus récent. Un second profil s'affiche (« Avec une touche de… ») s'il pèse au moins la moitié du premier.
 - **Graphique** : radar Chart.js à partir de 3 profils, barres pour 2.
 - **Partage** : la carte du profil devient une image (SnapDOM), partagée avec le lien quand le téléphone sait partager des fichiers ; sinon bouton « Enregistrer l'image » et partage du texte.
-- **Illustrations 3D** : l'emoji de chaque profil est remplacé par son illustration Fluent Emoji 3D (`public/bilan/fluent/`). Sans illustration, l'emoji s'affiche.
+- **Illustrations** : l'image choisie dans la bibliothèque de l'administration (`/illustration/<n°>`, lue dans la table `illustrations`) ; à défaut, l'illustration Fluent Emoji 3D de l'emoji du profil (`public/bilan/fluent/`) ; à défaut, l'emoji. Les SVG sont servis avec une politique de sécurité qui bloque tout code.
 - Ces fichiers sont dans `public/bilan/` (voir `LICENCES.txt`) et ne se chargent qu'au moment du bilan, pour garder le questionnaire léger.
 

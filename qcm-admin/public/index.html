@@ -353,7 +353,7 @@ label.fichier input{position:absolute;width:1px;height:1px;opacity:0;overflow:hi
         <div class="box kpi"><span class="muted" id="k1-l">Réponses</span><b id="k1">0</b><span class="muted" id="k1-s"></span></div>
         <div class="box kpi"><span class="muted">7 derniers jours</span><b id="k4">0</b><span class="delta" id="k4-d"></span></div>
         <div class="box kpi"><span class="muted">Aujourd'hui (heure UTC)</span><b id="k2">0</b></div>
-        <div class="box kpi"><span class="muted">Dernière réponse</span><b id="k3">-</b></div>
+        <div class="box kpi"><span class="muted">Dernière réponse</span><b id="k3">-</b><span class="muted" id="k5"></span></div>
       </div>
       <div class="dash">
         <div class="box"><h3 id="g-jours-t">Réponses dans le temps</h3><div class="muted" id="res-moy"></div><div class="graphe" style="height:200px"><canvas id="g-jours" role="img" aria-label="Réponses dans le temps"></canvas></div></div>
@@ -611,6 +611,10 @@ function render(d){
   $("k1-l").textContent = d.periode === "tout" ? "Réponses au total" : "Réponses, " + nomP;
   $("k1").textContent = fr(d.total); $("k1-s").textContent = d.periode === "tout" ? "" : "sur " + fr(d.totalGeneral) + " au total";
   $("k2").textContent = fr(d.aujourdhui); $("k3").textContent = ago(d.derniere); $("k4").textContent = fr(d.semaine);
+  // Sondages refaits par des appareils qui avaient déjà répondu : non comptés dans les résultats.
+  const rf = d.refaits || {fois: 0, appareils: 0};
+  $("k5").textContent = rf.fois ? "Refait " + fr(rf.fois) + " fois par " + fr(rf.appareils) + " appareil" + (rf.appareils > 1 ? "s" : "") + " (non compté)" : "";
+  $("k5").title = "Personnes qui avaient déjà répondu et ont refait le sondage : leurs nouvelles réponses ne sont pas comptées.";
   delta($("k4-d"), d.semaine, d.semainePrec);
   $("g-jours-t").textContent = "Réponses " + UNITES[d.temps.pas] + ", " + nomP;
   $("res-moy").textContent = "Moyenne : " + d.temps.moyenneJour.toLocaleString("fr-FR") + " réponse" + (d.temps.moyenneJour >= 2 ? "s" : "") + " par jour";
@@ -748,6 +752,7 @@ function drawList(){
     const nums = el("div", "nums muted");
     nums.append(el("span", "", fr(q.nb_reponses) + " réponse" + (q.nb_reponses > 1 ? "s" : "") + " · " + q.nb_questions + " question" + (q.nb_questions > 1 ? "s" : "")),
       el("span", "", q.derniere ? "dernière " + ago(q.derniere) : "aucune réponse"));
+    if (q.refaits) nums.append(el("span", "", "refait " + fr(q.refaits) + " fois (non compté)"));
     const acts = el("div", "tools");
     const add = (txt, fn, cls) => { const x = el("button", "small " + (cls || ""), txt); x.addEventListener("click", fn); acts.append(x); return x; };
     if (q.statut === "brouillon") add(q.nb_reponses ? "Tester" : "Modifier", () => q.nb_reponses ? openTest(q.slug) : openEdit(q.slug), "go");

@@ -120,8 +120,14 @@ export async function onRequestGet({ env, qid, periode = "tout" }) {
     commentaires = c.results.slice(0, 200);
   } catch {}
 
+  // Sondages refaits par des appareils qui avaient déjà répondu (non comptés dans les résultats).
+  let refaits = { fois: 0, appareils: 0 };
+  try {
+    const r = await env.DB.prepare("SELECT COALESCE(SUM(fois), 0) AS fois, COUNT(*) AS appareils FROM refaits WHERE questionnaire_id = ? AND dernier >= ?").bind(qid, debut).first();
+    if (r) refaits = { fois: r.fois, appareils: r.appareils };
+  } catch {}
   return json({
-    periode, total, totalGeneral: premiere?.n || 0,
+    periode, total, totalGeneral: premiere?.n || 0, refaits,
     aujourdhui: reperes?.aujourdhui || 0, derniere: reperes?.derniere || null, semaine: reperes?.semaine || 0, semainePrec: reperes?.avant || 0,
     commentaires, nbCommentaires, mots, profils, temps, parHeure,
     questions, genere: Date.now(),

@@ -178,9 +178,11 @@ async function api(request, env, url, s) {
     const { results: jours } = await env.DB.prepare(
       "SELECT questionnaire_id AS id, CAST((created_at - ?) / 86400000 AS INTEGER) AS j, COUNT(*) AS n FROM reponses WHERE created_at >= ? GROUP BY 1, 2"
     ).bind(debut, debut).all();
+    let refaits = new Map();
+    try { refaits = new Map((await env.DB.prepare("SELECT questionnaire_id AS id, SUM(fois) AS n FROM refaits GROUP BY 1").all()).results.map(r => [r.id, r.n])); } catch {}
     const courbes = new Map();
     for (const r of jours) { if (r.j < 0 || r.j > 29) continue; if (!courbes.has(r.id)) courbes.set(r.id, Array(30).fill(0)); courbes.get(r.id)[r.j] += r.n; }
-    return json(lignes.map(({ id, ...q }) => ({ ...q, courbe: courbes.get(id) || Array(30).fill(0), debutCourbe: debut })));
+    return json(lignes.map(({ id, ...q }) => ({ ...q, refaits: refaits.get(id) || 0, courbe: courbes.get(id) || Array(30).fill(0), debutCourbe: debut })));
   }
   if (p === "/api/qcm" && m === "POST") return createQcm(request, env, s);
 
@@ -236,6 +238,7 @@ async function api(request, env, url, s) {
       try { await env.DB.prepare("DELETE FROM qcm_reglages WHERE questionnaire_id = ?").bind(q.id).run(); } catch {}
       try { await env.DB.prepare("DELETE FROM commentaires WHERE questionnaire_id = ?").bind(q.id).run(); } catch {}
       try { await env.DB.prepare("DELETE FROM apercus WHERE questionnaire_id = ?").bind(q.id).run(); } catch {}
+      try { await env.DB.prepare("DELETE FROM refaits WHERE questionnaire_id = ?").bind(q.id).run(); } catch {}
       return json({ ok: true });
     }
   }

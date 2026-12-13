@@ -35,3 +35,4 @@ Le fichier 0001 peut ensuite être exécuté sans risque.
 | 0004 | `0004_illustrations.sql` | Table `illustrations` : bibliothèque d'images des profils (unDraw, Open Doodles…), gardées en BLOB |
 | 0005 | `0005_reglages_commentaires.sql` | Tables `qcm_reglages` (clôture automatique, zone libre, réglages de chaque question) et `commentaires` (textes de la zone libre) |
 | 0006 | `0006_apercus.sql` | Table `apercus` : image d'aperçu (JPEG 1200 × 630) de chaque sondage pour le partage du lien |
+| 0007 | `0007_refaits.sql` | Table `refaits` : combien de fois un appareil qui avait déjà répondu a refait le sondage (réponses non comptées) |

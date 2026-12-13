@@ -1,5 +1,6 @@
 // POST /api/submit : enregistre une réponse à un QCM actif, une seule par appareil et par QCM.
 // Le texte de la zone libre (« commentaire »), s'il est activé, va dans la table commentaires : ce n'est pas une question.
+// Un appareil qui a déjà répondu reçoit 409 « deja » : sa nouvelle participation est seulement comptée (table refaits).
 import { lireReglages, estClos } from "./reglages.js";
 const MAX_PAR_HEURE_ET_IP = 10;
 
@@ -61,7 +62,15 @@ export async function onRequestPost({ request, env }) {
       .bind(q.id, deviceId, ipHash, Date.now(), JSON.stringify(data)).run();
     reponseId = r.meta.last_row_id;
   } catch (e) {
-    if (/UNIQUE/i.test(String(e))) return json({ deja: true }, 409);
+    if (/UNIQUE/i.test(String(e))) {
+      // Appareil qui a déjà répondu : la nouvelle réponse n'est pas gardée, on compte seulement qu'il a refait le sondage.
+      try {
+        await env.DB.prepare("CREATE TABLE IF NOT EXISTS refaits (questionnaire_id INTEGER NOT NULL, device_id TEXT NOT NULL, fois INTEGER NOT NULL DEFAULT 0, dernier INTEGER NOT NULL, PRIMARY KEY (questionnaire_id, device_id))").run();
+        await env.DB.prepare("INSERT INTO refaits (questionnaire_id, device_id, fois, dernier) VALUES (?, ?, 1, ?) ON CONFLICT (questionnaire_id, device_id) DO UPDATE SET fois = fois + 1, dernier = excluded.dernier")
+          .bind(q.id, deviceId, Date.now()).run();
+      } catch {}
+      return json({ deja: true }, 409);
+    }
     return json({ error: "serveur" }, 500);
   }
   const commentaire = reglages.zoneLibre.actif ? String(body.commentaire ?? "").trim().slice(0, 1000) : "";

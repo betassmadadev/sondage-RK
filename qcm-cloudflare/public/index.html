@@ -119,6 +119,7 @@ h2:focus{outline:none}
 .facts li{font-size:.95rem;color:var(--muted)}
 .facts b{display:block;font:700 1.35rem "Bricolage Grotesque",Figtree,sans-serif;color:var(--brand)}
 #start{width:100%}
+.deja{margin:0 0 16px;padding:10px 14px;border-radius:10px;background:var(--sel);color:var(--ink);font-size:.95rem;text-align:left}
 #start::after{content:" →"}
 @media (max-width:420px){.facts b{font-size:1.15rem}}
 .back{background:transparent;color:var(--brand)}
@@ -140,6 +141,7 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
         <li><b id="nbq">…</b>questions</li>
         <li><b>100 %</b>anonyme</li>
       </ul>
+      <p class="deja" id="dejaNote" hidden>Vous avez déjà participé sur cet appareil. Vous pouvez refaire le sondage pour revoir votre profil ; seule votre première réponse compte dans les résultats.</p>
       <button class="go" id="start">Commencer</button>
     </div>
   </section>
@@ -276,14 +278,16 @@ async function send(){
   }catch(e){ return "erreur"; }
 }
 
+// deja : cet appareil avait déjà répondu. Il peut refaire le sondage et revoir son bilan,
+// mais seule sa première réponse compte (le serveur compte seulement la nouvelle participation).
 function fin(deja){
   store("qcm_done_" + SLUG, "1");
   if (deja){
-    $("endTitle").textContent = "Vous avez déjà répondu";
-    $("endMsg").textContent = "Une seule réponse par appareil est comptée. Merci de votre participation.";
+    $("endTitle").textContent = "Merci d'avoir refait le sondage";
+    $("endMsg").textContent = "Vous aviez déjà répondu : cette nouvelle participation n'est pas comptée dans les résultats." + (!BILAN || BILAN.actif ? " Voici votre bilan." : "");
   }
   show("end"); window.scrollTo(0,0);
-  if (!deja && (!BILAN || BILAN.actif)) montrerBilan();
+  if (!BILAN || BILAN.actif) montrerBilan();
 }
 
 // ---------- Bilan : calculé sur l'appareil, rien de plus n'est envoyé ----------
@@ -546,7 +550,7 @@ async function boot(){
   const fail = (t, m) => { $("endTitle").textContent = t; $("endMsg").textContent = m; show("end"); };
   $("start").disabled = true;
   if (!SLUG) return fail("Questionnaire introuvable", "Utilisez le lien complet du questionnaire.");
-  if (store("qcm_done_" + SLUG)) return fin(true);
+  if (store("qcm_done_" + SLUG)) $("dejaNote").hidden = false; // déjà répondu : il peut recommencer, sans être recompté
   try{
     const r = await fetch("/api/q/" + SLUG, {cache: "no-store"});
     if (!r.ok) return fail("Questionnaire indisponible", "Ce questionnaire n'existe pas ou n'est plus ouvert.");

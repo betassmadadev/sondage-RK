@@ -8,7 +8,7 @@ binding = "ASSETS"
 
 [vars]
 # Adresse du site public (pour afficher le lien de chaque QCM). Sans "/" final.
-PUBLIC_URL = "https://REMPLACEZ-PAR-L-ADRESSE-DU-SITE-PUBLIC"
+PUBLIC_URL = "https://qcm-rk.beta-ssmadadev.workers.dev"
 
 # Même base D1 que le questionnaire public : mettre exactement le même database_id.
 [[d1_databases]]

@@ -439,6 +439,7 @@ function drawList(){
       try{ await navigator.clipboard.writeText(me.publicUrl + "/q/" + q.slug); toast("Lien copié"); }
       catch(e){ prompt("Copiez le lien :", me.publicUrl + "/q/" + q.slug); }
     });
+    add("Affiche A4", () => window.open("/affiche.html?qcm=" + encodeURIComponent(q.slug), "_blank", "noopener"));
     if (q.statut !== "actif") add("Activer", () => setStatut(q.slug, "actif"), "go");
     else add("Clôturer", () => setStatut(q.slug, "clos"));
     if (!q.nb_reponses) add("Supprimer", async () => { if (confirm("Supprimer « " + q.titre + " » ?")){ const r = await call("/api/qcm/" + q.slug, {method: "DELETE"}); toast(r.ok ? "QCM supprimé" : "Suppression impossible"); loadList(); } }, "danger");

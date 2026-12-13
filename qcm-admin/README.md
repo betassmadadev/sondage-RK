@@ -42,3 +42,9 @@ Dans l'éditeur d'un brouillon, section « Bilan de fin » : **Proposer les prof
 - `public/apercu.js` dessine l'image d'aperçu (1200 × 630 : logo, titre, nombre de questions, un dessin Open Doodles choisi selon l'adresse).
 - Elle est envoyée au site public à chaque enregistrement d'un brouillon et à chaque activation (`PUT /api/qcm/<adresse>/apercu`, table `apercus`, migration 0006). L'éditeur en montre l'aperçu dans « Réglages du QCM ».
 
+## Affiche A4 avec QR code
+- Bouton « Affiche A4 » sur chaque QCM de la liste : ouvre `public/affiche.html?qcm=<adresse>` (réservée à l'équipe connectée).
+- Dans l'esprit de l'image d'aperçu : logo, titre, dessin Open Doodles, grand QR code vers `PUBLIC_URL/q/<adresse>`, adresse écrite en clair, repères et 3 étapes.
+- « Imprimer ou enregistrer en PDF » : format A4, marges « Aucune », graphiques d'arrière-plan cochés.
+- `public/vendor/qrcode.js` : QR Code Generator de Kazuhiko Arase (2.0.4, licence MIT), servi par le site lui-même. « QR Code » est une marque déposée de DENSO WAVE.
+

@@ -11,7 +11,7 @@
 <meta name="theme-color" content="#1f3a5f">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Caveat:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Caveat:wght@700&family=Bricolage+Grotesque:wght@700&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f5f7fb;--card:#fff;--ink:#172033;--muted:#667085;--line:#e4e7ee;--brand:#3b5bdb;--brand-ink:#fff;--soft:#eef2ff;--side:#111a2e;--side-ink:#aab4cc;--ok:#087443;--ok-bg:#e3f6ec;--warn:#93590c;--warn-bg:#fdf1da;--bad:#b42318;--shadow:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08)}
 @media (prefers-color-scheme:dark){:root{--bg:#0c111d;--card:#151c2c;--ink:#e8ecf5;--muted:#98a2b8;--line:#273047;--brand:#7c93ff;--brand-ink:#0c111d;--soft:#1e2745;--side:#090d17;--side-ink:#98a2b8;--ok:#6ce0a4;--ok-bg:#12352a;--warn:#f5c264;--warn-bg:#3a2d12;--bad:#ff9b91;--shadow:none}}
@@ -159,6 +159,11 @@ label.fichier input{position:absolute;width:1px;height:1px;opacity:0;overflow:hi
 .eq .lien{font-size:.85rem;color:var(--muted);overflow-wrap:anywhere}
 .eq input[type=datetime-local]{padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);font:inherit;color:inherit}
 .btn-plie{min-width:34px}
+.apercu-lien{display:grid;gap:6px;max-width:520px;margin-top:4px}
+.apercu-lien .carte{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+.apercu-lien canvas{display:block;width:100%;height:auto;aspect-ratio:1200/630;background:#fbf7ee}
+.apercu-lien .txt{padding:8px 12px;font-size:.85rem;display:grid;gap:2px}
+.apercu-lien .txt b{font-size:.95rem}
 .savebar{position:sticky;bottom:0;background:var(--bg);padding:12px 0;border-top:1px solid var(--line)}
 
 @media (max-width:1100px){.qcm{grid-template-columns:1fr auto}.qcm .tools{grid-column:1/-1}}
@@ -299,6 +304,7 @@ label.fichier input{position:absolute;width:1px;height:1px;opacity:0;overflow:hi
 </dialog>
 <div id="toast" role="status"></div>
 <script src="/vendor/xlsx.mini.min.js"></script>
+<script src="/apercu.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 let me = null, timer = null, current = "", draft = null;
@@ -441,6 +447,7 @@ function drawList(){
   });
 }
 async function setStatut(slug, statut){
+  if (statut === "actif"){ const q = items.find(x => x.slug === slug); if (q) await envoyerApercu(slug, q.titre, q.nb_questions); }
   const r = await post("/api/qcm/" + slug + "/statut", {statut});
   toast(r.ok ? (statut === "actif" ? "QCM activé" : "QCM clôturé") : "Action impossible"); loadList();
 }
@@ -772,6 +779,36 @@ function drawReglages(){
   li.append(inv); li.hidden = !r.zoneLibre.actif;
   cz.addEventListener("change", () => { r.zoneLibre.actif = cz.checked; li.hidden = !cz.checked; change(); });
   box.append(lz, li);
+  // Aperçu du lien partagé : l'image est envoyée à l'enregistrement, et de nouveau à l'activation.
+  const ap = el("div", "apercu-lien"); ap.append(el("b", "", "Aperçu du lien partagé (WhatsApp, Facebook…)"),
+    el("div", "muted", "Cette image et ce texte s'affichent quand on partage le lien du sondage. Ils se mettent à jour à l'enregistrement."));
+  const zone = el("div"); zone.id = "apercu-lien"; ap.append(zone); box.append(ap);
+  dessinerApercuEditeur();
+}
+
+// ----- Image d'aperçu du lien partagé (WhatsApp, Facebook…), dessinée par public/apercu.js -----
+const hotePublic = () => { try{ return new URL(me.publicUrl).host; }catch(e){ return ""; } };
+async function envoyerApercu(slug, titre, nbQuestions){
+  if (!window.apercuQcm) return false;
+  try{
+    const cv = await apercuQcm({titre, nbQuestions, hote: hotePublic(), doodle: dessinPour(slug)});
+    const blob = await new Promise(ok => cv.toBlob(ok, "image/jpeg", 0.86));
+    const r = await post("/api/qcm/" + slug + "/apercu", {type: "image/jpeg", data: b64(new Uint8Array(await blob.arrayBuffer()))}, "PUT");
+    return r.ok;
+  }catch(e){ return false; }
+}
+let apercuTimer = 0;
+function dessinerApercuEditeur(){
+  clearTimeout(apercuTimer);
+  apercuTimer = setTimeout(async () => {
+    const box = $("apercu-lien"); if (!box || !edit || !window.apercuQcm) return;
+    const titre = $("e-titre").value.trim() || "Sans titre", n = edit.questions.length;
+    const cv = await apercuQcm({titre, nbQuestions: n, hote: hotePublic(), doodle: dessinPour(edit.reglages.slug)});
+    const carte = el("div", "carte"), txt = el("div", "txt");
+    cv.setAttribute("role", "img"); cv.setAttribute("aria-label", "Image d'aperçu du lien partagé");
+    txt.append(el("span", "muted", hotePublic()), el("b", "", titre), el("span", "muted", n + " questions rapides, 100 % anonyme. Donnez votre avis et découvrez votre profil à la fin."));
+    carte.append(cv, txt); box.replaceChildren(carte);
+  }, 400);
 }
 
 const nouvelleQuestion = () => ({texte: "", multiple: false, autre: false, options: "", liens: [], reg: regQuestion(), plie: false});
@@ -853,6 +890,7 @@ function drawEdit(){
     list.append(box);
   });
   $("e-add").disabled = qs.length >= 50;
+  dessinerApercuEditeur();
 }
 const perdre = () => !edit || !edit.modifie || confirm("Abandonner les modifications non enregistrées ?");
 function quitEdit(){
@@ -893,11 +931,12 @@ async function saveEdit(){
       return;
     }
     edit.slug = d.slug || edit.slug;
+    await envoyerApercu(edit.slug, titre, questions.length); // image du lien partagé, à jour
     toast("Modifications enregistrées"); quitEdit();
   }catch(e){ $("eerr").textContent = "Connexion perdue : rien n'a été enregistré."; }
   finally{ $("e-save").disabled = false; }
 }
-$("e-titre").addEventListener("input", () => { edit.modifie = true; });
+$("e-titre").addEventListener("input", () => { edit.modifie = true; dessinerApercuEditeur(); });
 $("e-plier").addEventListener("click", () => { edit.questions.forEach(q => q.plie = true); drawEdit(); });
 $("e-deplier").addEventListener("click", () => { edit.questions.forEach(q => q.plie = false); drawEdit(); });
 $("e-add").addEventListener("click", () => {

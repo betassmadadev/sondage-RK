@@ -38,3 +38,7 @@ Dans l'éditeur d'un brouillon, section « Bilan de fin » : **Proposer les prof
 - **Gestion des questions** : plier/déplier (une par une ou toutes), monter, descendre, dupliquer, insérer une question après, supprimer. Au-delà de 6 questions, elles s'ouvrent pliées.
 - Ces réglages sont dans la table `qcm_reglages` (migration 0005), les messages de la zone libre dans `commentaires`.
 
+## Image du lien partagé
+- `public/apercu.js` dessine l'image d'aperçu (1200 × 630 : logo, titre, nombre de questions, un dessin Open Doodles choisi selon l'adresse).
+- Elle est envoyée au site public à chaque enregistrement d'un brouillon et à chaque activation (`PUT /api/qcm/<adresse>/apercu`, table `apercus`, migration 0006). L'éditeur en montre l'aperçu dans « Réglages du QCM ».
+

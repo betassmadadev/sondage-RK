@@ -95,7 +95,7 @@ export default {
       // Mode test : la page du site public elle-même, plus le menu ⋮ (public/test-menu.js).
       if (/^\/q\/[a-z0-9-]{3,50}$/.test(p) && m === "GET") return await pageTest(env, p);
       // Fichiers du bilan (graphique, partage, illustrations 3D, illustrations de la bibliothèque) : ceux du site public, pour la page de test et l'éditeur.
-      if ((/^\/bilan\/[a-z0-9.\-\/]+$/.test(p) || /^\/illustration\/\d{1,9}$/.test(p)) && !p.includes("..") && (m === "GET" || m === "HEAD")) {
+      if ((/^\/bilan\/[A-Za-z0-9.\-\/]+$/.test(p) || /^\/illustration\/\d{1,9}$/.test(p) || /^\/q\/[a-z0-9-]{3,50}\/apercu\.jpg$/.test(p) || p === "/apercu.jpg") && !p.includes("..") && (m === "GET" || m === "HEAD")) {
         return await env.SITE_PUBLIC.fetch("https://site-public" + p, { method: m });
       }
       return env.ASSETS.fetch(request);
@@ -167,12 +167,24 @@ async function api(request, env, url, s) {
   }
   if (p === "/api/qcm" && m === "POST") return createQcm(request, env, s);
 
-  const mm = p.match(/^\/api\/qcm\/([a-z0-9-]{3,50})(?:\/(stats|export|statut))?$/);
+  const mm = p.match(/^\/api\/qcm\/([a-z0-9-]{3,50})(?:\/(stats|export|statut|apercu))?$/);
   if (mm) {
     const q = await env.DB.prepare("SELECT id FROM questionnaires WHERE slug = ?").bind(mm[1]).first();
     if (!q) return json({ error: "introuvable" }, 404);
     if (mm[2] === "stats" && m === "GET") return stats({ env, qid: q.id });
     if (mm[2] === "export" && m === "GET") return exporter({ env, qid: q.id, slug: mm[1] });
+    // Image d'aperçu du lien partagé, dessinée par l'éditeur : JPEG ou PNG, 1 Mo au plus.
+    if (mm[2] === "apercu" && m === "PUT") {
+      const b = (await request.json().catch(() => null)) || {};
+      const type = b.type === "image/png" ? "image/png" : "image/jpeg";
+      let o; try { o = Uint8Array.from(atob(String(b.data || "")), c => c.charCodeAt(0)); } catch { return json({ error: "donnees_invalides" }, 400); }
+      const bon = type === "image/png" ? o[0] === 0x89 && o[1] === 0x50 : o[0] === 0xff && o[1] === 0xd8;
+      if (!o.length || !bon) return json({ error: "type_refuse" }, 400);
+      if (o.length > 1000000) return json({ error: "trop_lourd" }, 413);
+      await env.DB.prepare("CREATE TABLE IF NOT EXISTS apercus (questionnaire_id INTEGER PRIMARY KEY, type TEXT NOT NULL, data BLOB NOT NULL, maj INTEGER NOT NULL)").run();
+      await env.DB.prepare("INSERT OR REPLACE INTO apercus (questionnaire_id, type, data, maj) VALUES (?, ?, ?, ?)").bind(q.id, type, o, Date.now()).run();
+      return json({ ok: true });
+    }
     if (mm[2] === "statut" && m === "POST") {
       const b = await request.json().catch(() => ({}));
       if (!["actif", "clos"].includes(b.statut)) return json({ error: "statut_invalide" }, 400);
@@ -195,6 +207,7 @@ async function api(request, env, url, s) {
       try { await env.DB.prepare("DELETE FROM bilans WHERE questionnaire_id = ?").bind(q.id).run(); } catch {}
       try { await env.DB.prepare("DELETE FROM qcm_reglages WHERE questionnaire_id = ?").bind(q.id).run(); } catch {}
       try { await env.DB.prepare("DELETE FROM commentaires WHERE questionnaire_id = ?").bind(q.id).run(); } catch {}
+      try { await env.DB.prepare("DELETE FROM apercus WHERE questionnaire_id = ?").bind(q.id).run(); } catch {}
       return json({ ok: true });
     }
   }

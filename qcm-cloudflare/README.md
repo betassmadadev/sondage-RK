@@ -30,3 +30,7 @@ Piste « la case qui déborde », dessinée à la main, bleu nuit #1f3a5f et amb
   `public/favicon-32.png` et `public/apple-touch-icon.png` (180 px, écran d'accueil des téléphones). Les mêmes fichiers sont dans `qcm-admin/public/`.
 - Affiché en haut de chaque écran du questionnaire et dans le pied de l'image partagée du bilan.
 
+## Partage du lien (aperçu WhatsApp, Facebook…)
+- La page `/q/<adresse>` d'un sondage actif reçoit, côté serveur (`src/api/apercu.js`, HTMLRewriter), son titre, une description et les balises `og:` / `twitter:` : ces robots ne lancent pas le JavaScript.
+- `/q/<adresse>/apercu.jpg` : l'image dessinée par l'administration (table `apercus`), sinon `public/apercu.jpg`, l'image générique.
+

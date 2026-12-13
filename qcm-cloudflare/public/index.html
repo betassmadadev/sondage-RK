@@ -58,15 +58,24 @@ button{font:600 1rem Figtree,sans-serif;padding:14px 22px;border-radius:10px;bor
 @keyframes fall{to{transform:translate(var(--dx),110vh) rotate(720deg)}}
 .hero .emo{font-size:3.6rem;line-height:1.2}
 .hero h2{margin:4px 0 8px;font-size:1.8rem;color:var(--brand)}
-.score{margin:12px 0}
-.score div{display:flex;justify-content:space-between;gap:10px;font-size:.95rem}
-.score span.t{display:block;height:10px;border-radius:99px;background:var(--sel);overflow:hidden;margin-top:4px}
-.score i{display:block;height:100%;width:0;background:var(--accent);transition:width 1s ease-out}
+/* Visuel 3D du profil (Fluent Emoji, dossier /bilan/fluent) ; l'emoji reste en secours */
+.visuel{display:inline-block;width:1em;height:1em;object-fit:contain;vertical-align:middle}
+span.visuel{width:auto;height:auto;line-height:1}
+.hero .emo{display:flex;justify-content:center}
+.hero .emo .visuel{width:132px;height:132px;font-size:5rem;filter:drop-shadow(0 10px 14px rgba(31,58,95,.18))}
+.second{display:inline-block;max-width:100%;margin-top:4px;padding:6px 16px;border-radius:18px;background:var(--sel);font-size:.95rem;line-height:1.6}
+.second .visuel{width:26px;height:26px;font-size:1.3rem;margin:-4px 4px 0}
+.graph.barres{height:150px}
+.graph{position:relative;height:300px;margin:6px 0 10px}
+.melange{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.melange li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;font-size:.95rem}
+.melange .visuel{width:34px;height:34px;font-size:1.6rem}
+.partage{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px 18px 16px}
+.partage .pied{margin:14px 0 0;text-align:center;font-size:.85rem;color:var(--muted)}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.actions button{flex:1}
 .recap{margin:18px 0}
 .recap b{display:block;font-size:.9rem;color:var(--muted);font-weight:600}
-#share{position:absolute;top:8px;right:8px;display:flex;align-items:center;justify-content:center;width:48px;min-height:48px;padding:0;border:0;background:none;color:var(--brand)}
-#share svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#shareMsg{position:absolute;top:58px;right:14px;margin:0}
 /* Questions : même style à plat que le bilan */
 #quiz{text-align:center}
 h2:focus{outline:none}
@@ -250,6 +259,7 @@ function noeud(tag, cls, texte){
 }
 function montrerBilan(){
   const box = $("bilan"); box.hidden = false; box.textContent = "";
+  chargerLibsBilan();
   const attente = noeud("div", "wait"), phrase = noeud("p", "phrase"), barre = noeud("span", "t"), jauge = noeud("i");
   phrase.setAttribute("role", "status");
   barre.append(jauge);
@@ -292,46 +302,170 @@ function confettis(){
     document.body.append(c);
   }
 }
-function dessinerBilan(box){
-  const profils = (BILAN && BILAN.profils) || [], scores = profils.map(() => 0);
-  Q.forEach((q, k) => A[k].sel.forEach(c => {
-    const p = BILAN && BILAN.points && BILAN.points[k] ? BILAN.points[k][q.o.indexOf(c)] : -1;
-    if (p >= 0 && p < scores.length) scores[p]++;
+// Bibliothèques du bilan, chargées seulement à la fin (pendant l'animation d'attente) :
+// Chart.js (graphique) et SnapDOM (image à partager), servies par le site lui-même dans /bilan.
+const libs = {};
+function charger(src){
+  return libs[src] || (libs[src] = new Promise((ok, ko) => {
+    const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => { delete libs[src]; ko(); };
+    document.head.append(s);
   }));
-  const total = scores.reduce((n, x) => n + x, 0);
+}
+function chargerLibsBilan(){
+  if (!(BILAN && BILAN.profils && BILAN.profils.length)) return;
+  charger("/bilan/chart.umd.min.js").catch(() => {});
+  charger("/bilan/snapdom.js").catch(() => {});
+}
+
+// Illustration 3D d'un emoji (fichier /bilan/fluent/<codes>.webp). Sans image, l'emoji s'affiche.
+function codeEmoji(e){
+  return [...String(e || "")].map(c => c.codePointAt(0).toString(16)).filter(h => h !== "fe0f" && !/^1f3f[b-f]$/.test(h)).join("-");
+}
+function visuel(emoji){
+  const e = String(emoji || "").trim() || "✨";
+  const secours = () => noeud("span", "visuel", e);
+  const code = codeEmoji(e);
+  if (!code) return secours();
+  const img = noeud("img", "visuel");
+  img.alt = ""; img.decoding = "async"; img.src = "/bilan/fluent/" + code + ".webp";
+  img.addEventListener("error", () => img.replaceWith(secours()), {once: true});
+  return img;
+}
+
+// Calcul du profil.
+// - Chaque question pèse 1 : s'il y a plusieurs réponses, le point est partagé entre les profils choisis.
+// - Égalité : on retient le profil présent dans le plus de questions, puis le plus récent.
+function calculerProfils(){
+  const profils = (BILAN && BILAN.profils) || [], n = profils.length;
+  const scores = Array(n).fill(0), questions = Array(n).fill(0), dernier = Array(n).fill(-1);
+  Q.forEach((q, k) => {
+    const pts = (BILAN && BILAN.points && BILAN.points[k]) || [];
+    const liens = A[k].sel.map(c => pts[q.o.indexOf(c)]).filter(p => Number.isInteger(p) && p >= 0 && p < n);
+    if (!liens.length) return;
+    liens.forEach(p => scores[p] += 1 / liens.length);
+    new Set(liens).forEach(p => { questions[p]++; dernier[p] = k; });
+  });
+  const total = scores.reduce((s, x) => s + x, 0);
+  const ordre = profils.map((_, k) => k).sort((a, b) =>
+    scores[b] - scores[a] || questions[b] - questions[a] || dernier[b] - dernier[a] || a - b);
+  const pct = scores.map(s => total ? Math.round(s / total * 100) : 0);
+  return {profils, scores, total, ordre, pct};
+}
+
+function dessinerBilan(box){
+  const r = calculerProfils();
   let partage = "J'ai répondu au sondage « " + TITRE + " ».";
   let rang = 0;
-  const carte = cls => { const c = noeud("div", "card " + (cls || "")); c.style.animationDelay = Math.min(rang++ * 0.12, 1.2) + "s"; box.append(c); return c; };
+  const carte = (cls, parent) => { const c = noeud("div", "card " + (cls || "")); c.style.animationDelay = Math.min(rang++ * 0.12, 1.2) + "s"; (parent || box).append(c); return c; };
+  let zoneImage = null;
 
-  if (total){
-    const best = scores.indexOf(Math.max(...scores)), p = profils[best];
-    const hero = carte("hero");
-    hero.append(noeud("div", "emo", p.emoji || "✨"), noeud("div", "muted", "Votre profil"), noeud("h2", "", p.nom), noeud("p", "", p.texte));
-    const c = carte();
-    profils.map((x, k) => [x, Math.round(scores[k] / total * 100)]).sort((a, b) => b[1] - a[1]).forEach(([x, pct]) => {
-      const row = noeud("div", "score"), l = noeud("div"), t = noeud("span", "t"), i = noeud("i");
-      l.append(noeud("span", "", x.nom), noeud("strong", "", pct + " %")); t.append(i); row.append(l, t); c.append(row);
-      setTimeout(() => i.style.width = pct + "%", 350);
+  if (r.total){
+    const [b1, b2] = r.ordre, p = r.profils[b1];
+    zoneImage = noeud("div", "partage");
+    box.append(zoneImage);
+    const hero = carte("hero", zoneImage);
+    const emo = noeud("div", "emo"); emo.append(visuel(p.emoji));
+    hero.append(emo, noeud("div", "muted", "Votre profil"), noeud("h2", "", p.nom), noeud("p", "", p.texte));
+    // Second profil : affiché s'il pèse au moins la moitié du premier.
+    if (b2 !== undefined && r.scores[b2] > 0 && r.scores[b2] >= r.scores[b1] / 2){
+      const egal = Math.abs(r.scores[b2] - r.scores[b1]) < 1e-9;
+      const s = noeud("div", "second");
+      s.append(document.createTextNode(egal ? "À égalité avec" : "Avec une touche de"), visuel(r.profils[b2].emoji), noeud("strong", "", r.profils[b2].nom));
+      hero.append(s);
+    }
+    const c = carte("", zoneImage);
+    c.append(noeud("b", "", "Votre mélange de profils"));
+    const g = noeud("div", r.profils.length >= 3 ? "graph" : "graph barres"), cv = noeud("canvas");
+    cv.setAttribute("role", "img");
+    cv.setAttribute("aria-label", r.ordre.map(k => r.profils[k].nom + " " + r.pct[k] + " %").join(", "));
+    g.append(cv); c.append(g);
+    const ul = noeud("ul", "melange");
+    r.ordre.forEach(k => {
+      const li = noeud("li");
+      li.append(visuel(r.profils[k].emoji), noeud("span", "", r.profils[k].nom), noeud("strong", "", r.pct[k] + " %"));
+      ul.append(li);
     });
-    partage = "Mon profil : " + p.nom + " " + p.emoji + " (sondage « " + TITRE + " »).";
+    c.append(ul);
+    zoneImage.append(noeud("p", "pied", "Sondage « " + TITRE + " » · " + location.host));
+    dessinerGraphique(cv, r);
+    partage = "Mon profil : " + p.nom + " (sondage « " + TITRE + " »). Et vous ?";
   } else {
     Q.forEach((q, k) => {
       const c = carte("recap");
       c.append(noeud("b", "", q.t), noeud("span", "", A[k].sel.map(x => x === "Autre" && A[k].other.trim() ? A[k].other.trim() : x).join(", ")));
     });
   }
-  const btn = noeud("button"); btn.id = "share"; btn.type = "button";
-  btn.setAttribute("aria-label", "Partager"); btn.title = "Partager";
-  btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg>';
-  const msg = noeud("p", "muted"); msg.id = "shareMsg"; msg.setAttribute("role", "status");
-  btn.addEventListener("click", async () => {
-    const url = location.origin + location.pathname;
+  ajouterPartage(box, partage, zoneImage);
+}
+
+// Graphique Chart.js : radar à partir de 3 profils, barres sinon.
+async function dessinerGraphique(cv, r){
+  try{ await charger("/bilan/chart.umd.min.js"); }catch(e){ cv.parentNode.remove(); return; }
+  const css = getComputedStyle(document.documentElement), v = n => css.getPropertyValue(n).trim();
+  const brand = v("--brand"), accent = v("--accent"), line = v("--line"), ink = v("--ink");
+  const calme = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const coupe = t => { const m = String(t).split(" "), l = [""]; m.forEach(x => { if ((l[l.length - 1] + " " + x).trim().length > 14 && l[l.length - 1]) l.push(x); else l[l.length - 1] = (l[l.length - 1] + " " + x).trim(); }); return l; };
+  const etiquettes = r.profils.map(p => coupe(p.nom)), donnees = r.pct;
+  Chart.defaults.font.family = "Figtree, system-ui, sans-serif";
+  Chart.defaults.color = ink;
+  const radar = r.profils.length >= 3;
+  new Chart(cv, radar ? {
+    type: "radar",
+    data: {labels: etiquettes, datasets: [{data: donnees, fill: true, backgroundColor: accent + "40", borderColor: accent, borderWidth: 3,
+      pointBackgroundColor: brand, pointBorderColor: "#fff", pointRadius: 5, pointHoverRadius: 7}]},
+    options: {maintainAspectRatio: false, animation: calme ? false : {duration: 1200, easing: "easeOutQuart"},
+      plugins: {legend: {display: false}, tooltip: {callbacks: {label: c => " " + c.raw + " %"}}},
+      scales: {r: {min: 0, suggestedMax: Math.max(40, Math.ceil(Math.max(...donnees) / 10) * 10), ticks: {display: false, stepSize: 10},
+        grid: {color: line}, angleLines: {color: line}, pointLabels: {font: {size: 13, weight: 600}, color: brand}}}}
+  } : {
+    type: "bar",
+    data: {labels: etiquettes, datasets: [{data: donnees, backgroundColor: [accent, brand], borderRadius: 8, barThickness: 26}]},
+    options: {indexAxis: "y", maintainAspectRatio: false, animation: calme ? false : {duration: 1000},
+      plugins: {legend: {display: false}, tooltip: {callbacks: {label: c => " " + c.raw + " %"}}},
+      scales: {x: {min: 0, max: 100, grid: {color: line}, ticks: {callback: x => x + " %"}}, y: {grid: {display: false}, ticks: {font: {weight: 600}, color: brand}}}}
+  });
+}
+
+// Partage : une image de la carte (SnapDOM) quand le téléphone sait partager des fichiers, sinon le texte.
+function ajouterPartage(box, partage, zoneImage){
+  const url = location.origin + location.pathname;
+  const msg = noeud("p", "muted"); msg.setAttribute("role", "status");
+  const actions = noeud("div", "actions");
+  const btn = noeud("button", "go", "Partager mon profil"); btn.type = "button";
+  actions.append(btn);
+  let fichier = null;
+  // L'image est préparée à l'avance : le partage doit partir tout de suite après l'appui.
+  const preparer = async () => {
+    if (!zoneImage) return;
     try{
-      if (navigator.share) await navigator.share({title: TITRE, text: partage, url});
-      else { await navigator.clipboard.writeText(partage + " " + url); msg.textContent = "Texte copié"; }
+      await charger("/bilan/snapdom.js");
+      if (document.fonts && document.fonts.ready) await document.fonts.ready;
+      const blob = await snapdom.toBlob(zoneImage, {format: "png", scale: 2, dpr: 1, backgroundColor: getComputedStyle(document.body).backgroundColor});
+      fichier = new File([blob], "mon-profil.png", {type: "image/png"});
+      if (!(navigator.canShare && navigator.canShare({files: [fichier]}))){
+        const dl = noeud("button", "back", "Enregistrer l'image"); dl.type = "button";
+        dl.addEventListener("click", () => {
+          const a = noeud("a"); a.href = URL.createObjectURL(fichier); a.download = fichier.name;
+          document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+        });
+        actions.append(dl);
+      }
+    }catch(e){ fichier = null; }
+  };
+  setTimeout(preparer, matchMedia("(prefers-reduced-motion: reduce)").matches ? 300 : 1800); // après l'animation du graphique
+  btn.addEventListener("click", async () => {
+    msg.textContent = "";
+    try{
+      if (fichier && navigator.canShare && navigator.canShare({files: [fichier]})){
+        await navigator.share({files: [fichier], title: TITRE, text: partage + " " + url});
+      } else if (navigator.share){
+        await navigator.share({title: TITRE, text: partage, url});
+      } else {
+        await navigator.clipboard.writeText(partage + " " + url); msg.textContent = "Texte copié";
+      }
     }catch(e){}
   });
-  box.append(btn, msg);
+  box.append(actions, msg);
 }
 
 $("start").addEventListener("click", () => { show("quiz"); render(); });

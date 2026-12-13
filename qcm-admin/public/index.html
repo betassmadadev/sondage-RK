@@ -114,8 +114,20 @@ textarea{resize:vertical}
 .liens{display:grid;gap:6px}
 .liens div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,220px);gap:10px;align-items:center}
 select{min-height:36px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);font:inherit;color:inherit}
-.profil{display:grid;grid-template-columns:70px minmax(0,1fr) auto;gap:8px}
-.profil input:last-of-type{grid-column:1/-1}
+.profil{display:grid;grid-template-columns:70px minmax(0,1fr) auto;gap:8px;align-items:start}
+.profil input:last-of-type{grid-column:2/-1}
+.profil .pic{width:70px;height:70px;padding:4px;grid-row:span 2}
+.vis{display:block;width:100%;height:100%;object-fit:contain;font-size:2.2rem;line-height:1;text-align:center}
+.pic .vis{display:grid;place-items:center}
+#galerie{width:min(680px,94vw);max-height:86vh;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:18px}
+#galerie::backdrop{background:rgba(12,17,29,.55)}
+#galerie .grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin:12px 0;max-height:52vh;overflow:auto}
+#galerie .grille button{flex-direction:column;gap:4px;min-height:92px;padding:6px;font-weight:500;font-size:.75rem}
+#galerie .grille button[aria-pressed=true]{border-color:var(--brand);background:var(--soft)}
+#galerie .grille .vis{width:52px;height:52px;font-size:2.2rem}
+#galerie .apercu{display:flex;gap:12px;align-items:center}
+#galerie label.bloc{display:grid;gap:4px}
+#galerie .apercu .vis{width:64px;height:64px;flex:none}
 .ia{display:grid;gap:8px;margin-top:6px;padding-top:12px;border-top:1px solid var(--line)}
 .savebar{position:sticky;bottom:0;background:var(--bg);padding:12px 0;border-top:1px solid var(--line)}
 
@@ -235,6 +247,14 @@ select{min-height:36px;padding:4px 8px;border:1px solid var(--line);border-radiu
     </div>
   </main>
 </div>
+<dialog id="galerie" aria-labelledby="gal-t">
+  <h3 id="gal-t" style="margin:0">Illustration du profil</h3>
+  <p class="muted" style="margin:4px 0 0">Illustrations 3D (Fluent Emoji de Microsoft). Choisissez-en une, ou collez n'importe quel emoji ci-dessous.</p>
+  <div class="grille" id="gal-grille"></div>
+  <div class="apercu"><span id="gal-apercu"></span><label class="bloc" style="flex:1">Autre emoji<input type="text" id="gal-emoji" maxlength="8" placeholder="Collez un emoji, par ex. 🧑‍🌾"></label></div>
+  <p class="muted" id="gal-info" aria-live="polite"></p>
+  <div class="rowx"><button id="gal-annuler">Annuler</button><button class="go" id="gal-ok">Choisir</button></div>
+</dialog>
 <div id="toast" role="status"></div>
 <script src="/vendor/xlsx.mini.min.js"></script>
 <script>
@@ -416,6 +436,43 @@ async function openEdit(slug, retour = null){
 const lignes = t => t.split("\n").map(o => o.trim()).filter(Boolean);
 const nomProfil = k => edit.bilan.profils[k].nom || "Profil " + (k + 1);
 
+// ----- Illustrations 3D des profils (fichiers du site public, servis aussi ici sous /bilan/fluent) -----
+const MAX_PROFILS = 8;
+const GALERIE = [["🧑‍💼", "Professionnel"], ["🧑‍🌾", "Agriculteur"], ["🧑‍🍳", "Cuisinier"], ["🧑‍🎓", "Étudiant"], ["🧑‍🏫", "Enseignant"], ["🧑‍💻", "Numérique"], ["🧑‍🔬", "Scientifique"], ["🧑‍🎨", "Artiste"], ["🧑‍🚀", "Explorateur"], ["🧑‍⚕️", "Soignant"], ["🧑‍🔧", "Bricoleur"], ["🧑‍🏭", "Ouvrier"], ["🧑‍✈️", "Voyageur"], ["🦸", "Héros"], ["🧙", "Sage"], ["🕵️", "Enquêteur"], ["👨‍👩‍👧", "Famille"], ["🤝", "Partenaire"], ["🧘", "Zen"], ["🏃", "Actif"], ["🚴", "Sportif"], ["⚽", "Football"], ["💡", "Idées"], ["🎯", "Objectif"], ["🚀", "Ambitieux"], ["🏆", "Champion"], ["⭐", "Étoile"], ["💎", "Exigeant"], ["💰", "Économe"], ["💸", "Dépensier"], ["🛒", "Acheteur"], ["🛍️", "Shopping"], ["📱", "Connecté"], ["💻", "Ordinateur"], ["📚", "Lecteur"], ["🎓", "Diplômé"], ["🧠", "Réfléchi"], ["❤️", "Cœur"], ["🤗", "Chaleureux"], ["😎", "Décontracté"], ["🥳", "Fêtard"], ["🎉", "Festif"], ["🎵", "Mélomane"], ["🎮", "Joueur"], ["📷", "Photographe"], ["✈️", "Voyage"], ["🌍", "Monde"], ["🌱", "Écolo"], ["🌳", "Nature"], ["🌊", "Mer"], ["☀️", "Soleil"], ["🌙", "Nuit"], ["🔥", "Passionné"], ["⚡", "Énergique"], ["🛡️", "Prudent"], ["⚖️", "Équilibré"], ["🧭", "Boussole"], ["🔍", "Curieux"], ["🗺️", "Aventurier"], ["🏠", "Casanier"], ["🍽️", "Gourmet"], ["☕", "Café"], ["🍚", "Riz"], ["🐢", "Tranquille"], ["🦁", "Leader"], ["🦊", "Malin"], ["🐝", "Travailleur"], ["🦉", "Hibou"], ["🐬", "Sociable"], ["🐘", "Fidèle"]];
+const codeEmoji = e => [...String(e || "")].map(c => c.codePointAt(0).toString(16)).filter(h => h !== "fe0f" && !/^1f3f[b-f]$/.test(h)).join("-");
+let listeFluent = null; // codes des illustrations disponibles
+const chargerListe = () => listeFluent || (listeFluent = fetch("/bilan/fluent/liste.json").then(r => r.ok ? r.json() : []).then(l => new Set(l)).catch(() => new Set()));
+function visuel(emoji){
+  const e = String(emoji || "").trim() || "✨", code = codeEmoji(e);
+  const secours = () => el("span", "vis", e);
+  if (!code) return secours();
+  const img = document.createElement("img"); img.className = "vis"; img.alt = ""; img.loading = "lazy"; img.src = "/bilan/fluent/" + code + ".webp";
+  img.addEventListener("error", () => img.replaceWith(secours()), {once: true});
+  return img;
+}
+function choisirVisuel(actuel, valider){
+  const d = $("galerie"), g = $("gal-grille"), champ = $("gal-emoji"), info = $("gal-info");
+  let choix = String(actuel || "").trim();
+  const maj = async () => {
+    $("gal-apercu").replaceChildren(visuel(choix));
+    g.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.e === choix)));
+    const l = await chargerListe();
+    info.textContent = !choix ? "" : l.has(codeEmoji(choix)) ? "Illustration 3D disponible." : "Pas d'illustration 3D pour cet emoji : l'emoji simple sera affiché.";
+  };
+  g.textContent = "";
+  GALERIE.forEach(([e, nom]) => {
+    const b = el("button"); b.type = "button"; b.dataset.e = e; b.title = nom;
+    b.append(visuel(e), el("span", "", nom));
+    b.addEventListener("click", () => { choix = e; champ.value = e; maj(); });
+    g.append(b);
+  });
+  champ.value = choix;
+  champ.oninput = () => { choix = champ.value.trim(); maj(); };
+  $("gal-annuler").onclick = () => d.close();
+  $("gal-ok").onclick = () => { d.close(); valider(choix); };
+  maj(); d.showModal();
+}
+
 function drawBilan(){
   const box = $("e-bilan"), b = edit.bilan; box.textContent = "";
   const l = el("label", ""), c = document.createElement("input");
@@ -437,10 +494,14 @@ function drawBilan(){
       edit.questions.forEach(q => q.liens = q.liens.map(n => n === k ? -1 : n > k ? n - 1 : n));
       drawBilan(); drawEdit();
     });
-    row.append(champ("emoji", "Emoji", 8), champ("nom", "Nom du profil", 40), del, champ("texte", "Description affichée à la personne", 300));
+    const pic = el("button", "pic"); pic.type = "button"; pic.title = "Changer l'illustration";
+    pic.setAttribute("aria-label", "Illustration du profil " + (k + 1) + " : changer");
+    pic.append(visuel(p.emoji));
+    pic.addEventListener("click", () => choisirVisuel(p.emoji, e => { p.emoji = e; edit.modifie = true; pic.replaceChildren(visuel(e)); }));
+    row.append(pic, champ("nom", "Nom du profil", 40), del, champ("texte", "Description affichée à la personne", 300));
     box.append(row);
   });
-  const add = el("button", "", "+ Ajouter un profil"); add.disabled = b.profils.length >= 5;
+  const add = el("button", "", "+ Ajouter un profil"); add.disabled = b.profils.length >= MAX_PROFILS;
   add.addEventListener("click", () => { b.profils.push({nom: "", emoji: "", texte: ""}); edit.modifie = true; drawBilan(); drawEdit(); });
   box.append(add);
   // Assistant IA : propose les profils et/ou relie les choix (l'administrateur relit et corrige avant d'enregistrer).

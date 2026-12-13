@@ -85,7 +85,7 @@ function valider(sortie, mode, qs, profilsDonnes) {
   if (!j) return null;
   let profils = profilsDonnes;
   if (mode === "tout") {
-    profils = (Array.isArray(j.profils) ? j.profils : []).slice(0, 5).map(p => ({
+    profils = (Array.isArray(j.profils) ? j.profils : []).slice(0, 8).map(p => ({
       emoji: txt(p?.emoji, 8), nom: txt(p?.nom, 40), texte: txt(p?.texte, 300),
     }));
     if (profils.length < 2 || profils.some(p => !p.nom)) return null;
@@ -112,9 +112,11 @@ function consignes(mode, titre, qs, profils) {
   ];
   if (mode === "tout") {
     regles.push(
-      "Tâche : 1) invente entre 3 et 5 profils distincts, adaptés à ces questions, que la personne sera contente d'avoir ;",
+      "Tâche : 1) invente entre 3 et 8 profils distincts, adaptés à ces questions, que la personne sera contente d'avoir.",
+      "   Prends autant de profils que les questions le justifient : peu de questions = peu de profils ; ne crée jamais deux profils presque pareils ;",
       "2) relie chaque choix à l'un de ces profils (numéro 0, 1, 2...) ou à -1 s'il ne dit rien de précis sur la personne.",
-      "Chaque profil : « emoji » (un seul), « nom » (40 caractères max), « texte » (description à la deuxième personne, « Vous... », 300 caractères max).",
+      "Chaque profil : « emoji » (UN seul emoji courant qui le représente bien : un personnage métier comme 🧑‍🌾 ou 🧑‍💻, un animal ou un objet ; sans couleur de peau),",
+      "« nom » (40 caractères max), « texte » (description à la deuxième personne, « Vous... », 300 caractères max).",
       "Chaque profil doit être relié à plusieurs choix, dans plusieurs questions.",
       'Réponds UNIQUEMENT par un objet JSON : {"profils":[{"emoji":"..","nom":"..","texte":".."}],"points":[[..],[..]]}',
     );
@@ -147,7 +149,7 @@ export async function onRequestPost({ request, env }) {
   if (!qs.some(q => q.texte && q.options.length >= 2)) return json({ error: "donnees_invalides" }, 400);
   let profils = [];
   if (mode === "liens") {
-    profils = (Array.isArray(b.profils) ? b.profils : []).slice(0, 5).map(p => ({ nom: txt(p?.nom, 40), texte: txt(p?.texte, 300) }));
+    profils = (Array.isArray(b.profils) ? b.profils : []).slice(0, 8).map(p => ({ nom: txt(p?.nom, 40), texte: txt(p?.texte, 300) }));
     if (profils.length < 2 || profils.some(p => !p.nom)) return json({ error: "profils_invalides" }, 400);
   }
 
@@ -161,7 +163,7 @@ export async function onRequestPost({ request, env }) {
     const p = enPause.get(modele);
     if (p) { essais.push({ modele, etat: "pause", raison: p.raison }); continue; }
     try {
-      const sortie = await Promise.race([env.AI.run(modele, { messages, max_tokens: 3000, temperature: 0.3 }), delai(DELAI_MODELE_MS)]);
+      const sortie = await Promise.race([env.AI.run(modele, { messages, max_tokens: 4000, temperature: 0.3 }), delai(DELAI_MODELE_MS)]);
       const ok = valider(sortie, mode, qs, profils);
       if (!ok) { essais.push({ modele, etat: "reponse_inutilisable" }); continue; } // on passe au suivant, sans pause
       return json({ ok: true, modele, essais, ...ok });

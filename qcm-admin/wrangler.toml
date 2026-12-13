@@ -15,3 +15,5 @@ PUBLIC_URL = "https://REMPLACEZ-PAR-L-ADRESSE-DU-SITE-PUBLIC"
 binding = "DB"
 database_name = "qcm-etudemarcher"
 database_id = "31706fbe-279c-4ee1-8621-89a87326b4a1"
+# Dossier des migrations, partagé avec qcm-database : appliquées par la commande de déploiement (voir INSTALLATION.md).
+migrations_dir = "../qcm-database/migrations"

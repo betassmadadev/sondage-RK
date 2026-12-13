@@ -179,7 +179,8 @@ aside .logo .adm{display:none}
 /* Éditeur */
 input[type=text],textarea{width:100%;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);font:inherit;color:inherit}
 textarea{resize:vertical}
-.eq{margin-bottom:12px;display:grid;gap:10px}
+.eq{margin-bottom:12px;display:grid;gap:10px;scroll-margin-top:16px;transition:box-shadow .4s}
+.eq.cible{box-shadow:0 0 0 3px var(--accent)}
 .eq label{display:flex;gap:6px;align-items:center}
 .eq label.bloc{display:grid}
 .liens{display:grid;gap:6px}
@@ -663,9 +664,13 @@ async function init(){
   $("nav-team").hidden = me.role !== "owner";
   const p = new URLSearchParams(location.search), slug = p.get("modifier");
   history.replaceState(null, "", "/");
+  // Venu de la page de test : l'éditeur s'ouvre directement sur la question affichée,
+  // sans passer par le tableau de bord (qui ne se charge que si l'ouverture échoue).
+  if (slug){
+    const q = Number(p.get("q"));
+    if (await openEdit(slug, Number.isInteger(q) ? q : -1)) return;
+  }
   await loadList();
-  // Retour depuis la page de test : ouvrir l'éditeur sur la question affichée.
-  if (slug) openEdit(slug, Number(p.get("q") ?? -1));
 }
 
 let items = [], filtre = "tous", resQcm = null;
@@ -856,7 +861,10 @@ async function fetchQcm(slug){
 let edit = null; // {slug, titre, questions, retour: position dans le test ou null, modifie}
 
 async function openEdit(slug, retour = null){
-  const qcm = await fetchQcm(slug); if (!qcm) return;
+  let qcm = null;
+  try{ qcm = await fetchQcm(slug); }catch(e){ if (e.message !== "401") toast("Chargement impossible"); }
+  if (!qcm) return false;
+  if (qcm.statut && qcm.statut !== "brouillon"){ toast("Ce QCM n'est plus un brouillon : il ne peut plus être modifié."); return false; }
   const R = qcm.reglages || {};
   edit = {slug, retour, modifie: false, titre: qcm.titre,
     reglages: {slug, cloture: Number.isFinite(R.cloture) ? R.cloture : null,
@@ -865,8 +873,19 @@ async function openEdit(slug, retour = null){
     questions: qcm.questions.map((q, i) => ({...q, options: q.options.join("\n"), liens: q.options.map((_, k) => qcm.bilan?.points?.[i]?.[k] ?? -1),
       reg: regQuestion(R.questions?.[i]), plie: qcm.questions.length > 6}))};
   $("e-titre").value = edit.titre; $("eerr").textContent = "";
+  const cible = retour !== null && retour >= 0 && retour < edit.questions.length ? retour : -1;
+  if (cible >= 0) edit.questions[cible].plie = false; // la question visée est toujours dépliée
   view("edit"); drawReglages(); drawBilan(); drawEdit();
-  if (retour !== null && retour >= 0) $("e-list").children[retour]?.scrollIntoView({block: "start"});
+  if (cible >= 0) allerQuestion(cible);
+  return true;
+}
+// Amène la question n à l'écran, la met en évidence et place le curseur dans son texte.
+function allerQuestion(n){
+  const box = $("e-list").children[n]; if (!box) return;
+  const aller = () => box.scrollIntoView({block: "start"});
+  aller(); requestAnimationFrame(aller); setTimeout(aller, 300); // après le dessin des images et de l'aperçu
+  box.classList.add("cible"); setTimeout(() => box.classList.remove("cible"), 2500);
+  box.querySelector("input[type=text]")?.focus({preventScroll: true});
 }
 const lignes = t => t.split("\n").map(o => o.trim()).filter(Boolean);
 const nomProfil = k => edit.bilan.profils[k].nom || "Profil " + (k + 1);

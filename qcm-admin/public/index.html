@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Résultats du questionnaire</title>
+<title>Administration des QCM</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
@@ -41,54 +41,88 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
 @media (prefers-color-scheme:dark){.err{color:#ff8a80}}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--accent);margin-right:6px}
 [hidden]{display:none!important}
+
+a.btn,button{display:inline-block;text-decoration:none;padding:10px 16px;border-radius:8px;border:2px solid var(--brand);background:transparent;color:var(--brand);font-weight:600;cursor:pointer;min-height:44px}
+a.go,button.go{background:var(--brand);color:var(--brand-ink)}
+button.small{padding:6px 12px;min-height:36px}
+input[type=text],input[type=email],input[type=password]{width:100%;padding:12px;border:2px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);margin:8px 0}
+.rowx{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.item{margin-bottom:10px}
+.badge{display:inline-block;padding:2px 10px;border-radius:12px;background:var(--track);font-size:.85rem;font-weight:600}
+hr{border:0;border-top:1px solid var(--line);margin:18px 0}
+#login{max-width:420px}
+.prev li{margin-bottom:4px}
 </style>
 </head>
 <body>
 <main>
   <section id="login" class="box">
     <h1>Espace administrateur</h1>
-    <p class="muted">Entrez le code d'accès pour voir les résultats.</p>
-    <input id="tok" type="password" autocomplete="current-password" placeholder="Code d'accès" aria-label="Code d'accès">
+    <p class="muted">Connectez-vous avec votre compte Google pour gérer les QCM.</p>
+    <a class="btn go" href="/auth/google" style="width:100%;text-align:center">Se connecter avec Google</a>
     <p class="err" id="lerr" role="alert"></p>
-    <button class="go" id="enter" style="width:100%">Se connecter</button>
   </section>
 
-  <section id="dash" hidden>
+  <section id="app" hidden>
     <div class="top">
-      <div>
-        <h1>Résultats du questionnaire</h1>
-        <div class="muted" id="maj" aria-live="polite"></div>
-      </div>
+      <div><h1>Administration des QCM</h1><div class="muted" id="who"></div></div>
       <div class="tools">
-        <button id="csv">Télécharger le CSV</button>
+        <button id="nav-list">QCM</button>
+        <button id="nav-team" hidden>Équipe</button>
         <button id="out">Se déconnecter</button>
       </div>
     </div>
-    <div class="kpis">
-      <div class="box kpi"><span class="muted">Réponses au total</span><b id="k1">0</b></div>
-      <div class="box kpi"><span class="muted">Aujourd'hui (heure UTC)</span><b id="k2">0</b></div>
-      <div class="box kpi"><span class="muted">Dernière réponse</span><b id="k3" style="font-size:1.3rem">-</b></div>
+
+    <div id="v-list">
+      <div class="rowx" style="margin-bottom:12px"><h3 style="margin:0">Vos QCM</h3><button class="go" id="new">Créer un QCM</button></div>
+      <div id="list"></div>
     </div>
-    <div class="box" style="margin-bottom:12px">
-      <h3>Réponses par jour, 14 derniers jours</h3>
-      <div class="days" id="days" role="img" aria-label="Réponses par jour"></div>
-      <div class="muted" style="display:flex;justify-content:space-between"><span id="d0"></span><span id="d1"></span></div>
+
+    <div id="v-new" hidden>
+      <div class="box">
+        <h3>Créer un QCM depuis Excel</h3>
+        <p>1. <a href="/modele-qcm.xlsx" download>Téléchargez le modèle Excel</a> et remplissez-le (titre, adresse courte, une ligne par question).</p>
+        <p>2. Choisissez le fichier rempli :</p>
+        <input type="file" id="file" accept=".xlsx" aria-label="Fichier Excel">
+        <div id="prev" class="prev"></div>
+        <p class="err" id="nerr" role="alert"></p>
+        <div class="rowx"><button id="cancel">Annuler</button><button class="go" id="create" disabled>Créer le QCM (brouillon)</button></div>
+      </div>
     </div>
-    <div class="grid" id="qs"></div>
+
+    <div id="v-team" hidden>
+      <div class="box">
+        <h3>Équipe</h3>
+        <p class="muted">Les personnes ajoutées peuvent se connecter avec leur compte Google (l'adresse e-mail doit être celle de ce compte).</p>
+        <div class="rowx"><input type="email" id="mail" placeholder="adresse@gmail.com" style="flex:1;margin:0" aria-label="Adresse e-mail"><button class="go" id="add">Ajouter</button></div>
+        <p class="err" id="terr" role="alert"></p>
+        <div id="team"></div>
+      </div>
+    </div>
+
+    <div id="v-res" hidden>
+      <div class="rowx" style="margin-bottom:12px">
+        <div><h2 id="rt"></h2><div class="muted" id="maj" aria-live="polite"></div></div>
+        <div class="tools"><button id="csv">Télécharger le CSV</button><button id="back">Retour</button></div>
+      </div>
+      <div class="kpis">
+        <div class="box kpi"><span class="muted">Réponses au total</span><b id="k1">0</b></div>
+        <div class="box kpi"><span class="muted">Aujourd'hui (heure UTC)</span><b id="k2">0</b></div>
+        <div class="box kpi"><span class="muted">Dernière réponse</span><b id="k3" style="font-size:1.3rem">-</b></div>
+      </div>
+      <div class="box" style="margin-bottom:12px">
+        <h3>Réponses par jour, 14 derniers jours</h3>
+        <div class="days" id="days" role="img" aria-label="Réponses par jour"></div>
+        <div class="muted" style="display:flex;justify-content:space-between"><span id="d0"></span><span id="d1"></span></div>
+      </div>
+      <div class="grid" id="qs"></div>
+    </div>
   </section>
 </main>
-
+<script src="/vendor/xlsx.mini.min.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-const REFRESH_MS = 10000;
-let token = "", timer = null, last = 0;
-
-function getTok(){ try{ return sessionStorage.getItem("qcm_admin") || ""; }catch(e){ return ""; } }
-function setTok(v){ try{ v ? sessionStorage.setItem("qcm_admin", v) : sessionStorage.removeItem("qcm_admin"); }catch(e){} }
-
-async function api(path){
-  return fetch(path, { headers: { Authorization: "Bearer " + token }, cache: "no-store" });
-}
+let me = null, timer = null, current = "", draft = null;
 
 function ago(ts){
   if (!ts) return "aucune pour l'instant";
@@ -140,58 +174,142 @@ function render(d){
   });
 }
 
-async function load(){
+
+async function call(path, opt = {}){
+  const r = await fetch(path, {cache: "no-store", ...opt, headers: {"content-type": "application/json"}});
+  if (r.status === 401 && path !== "/auth/owner"){ showLogin(""); throw new Error("401"); }
+  return r;
+}
+const post = (path, body, method = "POST") => call(path, {method, body: JSON.stringify(body)});
+const VIEWS = ["list", "new", "team", "res"];
+function view(v){ clearInterval(timer); VIEWS.forEach(x => $("v-" + x).hidden = x !== v); }
+function showLogin(msg){ $("app").hidden = true; $("login").hidden = false; $("lerr").textContent = msg || ""; }
+
+async function init(){
+  const err = new URLSearchParams(location.search).get("erreur");
+  const msgs = {non_autorise: "Ce compte Google n'est pas autorisé. Demandez au propriétaire de vous ajouter.", connexion: "La connexion Google a échoué. Réessayez.", google_non_configure: "La connexion Google n'est pas encore configurée."};
+  const r = await fetch("/api/me", {cache: "no-store"});
+  if (!r.ok){ showLogin(msgs[err] || ""); return; }
+  me = await r.json();
+  $("login").hidden = true; $("app").hidden = false;
+  $("who").textContent = me.role === "owner" ? "Super admin : " + me.email : me.email;
+  $("nav-team").hidden = me.role !== "owner";
+  history.replaceState(null, "", "/");
+  loadList();
+}
+
+async function loadList(){
+  view("list");
+  const box = $("list"); box.textContent = "";
+  const items = await (await call("/api/qcm")).json();
+  if (!items.length) box.append(el("p", "muted", "Aucun QCM pour l'instant. Cliquez sur « Créer un QCM »."));
+  items.forEach(q => {
+    const b = el("div", "box item"), top = el("div", "rowx");
+    const t = el("div"); t.append(el("b", "", q.titre), document.createTextNode(" "), el("span", "badge", q.statut));
+    top.append(t, el("span", "muted", q.nb_questions + " questions, " + q.nb_reponses + " réponses"));
+    const acts = el("div", "tools"); acts.style.marginTop = "10px";
+    const add = (txt, fn, cls) => { const x = el("button", "small " + (cls || ""), txt); x.addEventListener("click", fn); acts.append(x); };
+    add("Résultats", () => openRes(q));
+    if (q.statut !== "actif") add("Activer", () => setStatut(q.slug, "actif"), "go");
+    else add("Clôturer", () => setStatut(q.slug, "clos"));
+    add("Copier le lien", async () => { try{ await navigator.clipboard.writeText(me.publicUrl + "/q/" + q.slug); }catch(e){} });
+    if (!q.nb_reponses) add("Supprimer", async () => { if (confirm("Supprimer « " + q.titre + " » ?")){ await call("/api/qcm/" + q.slug, {method: "DELETE"}); loadList(); } });
+    b.append(top, acts); box.append(b);
+  });
+}
+async function setStatut(slug, statut){ await post("/api/qcm/" + slug + "/statut", {statut}); loadList(); }
+
+async function loadRes(){
   try{
-    const r = await api("/api/stats");
-    if (r.status === 401){ logout("Code d'accès incorrect."); return false; }
-    if (!r.ok) throw new Error();
-    const d = await r.json();
-    last = d.genere; render(d);
-    $("maj").innerHTML = "";
-    $("maj").append(el("span", "dot"), document.createTextNode("Mise à jour automatique toutes les 10 secondes"));
-    return true;
-  }catch(e){
-    $("maj").textContent = "Connexion perdue, nouvel essai dans quelques secondes…";
-    return true;
-  }
+    const r = await call("/api/qcm/" + current + "/stats"); if (!r.ok) throw new Error();
+    render(await r.json());
+    $("maj").textContent = "Mise à jour automatique toutes les 10 secondes";
+  }catch(e){ $("maj").textContent = "Connexion perdue, nouvel essai dans quelques secondes…"; }
+}
+function openRes(q){
+  current = q.slug; $("rt").textContent = q.titre; view("res"); loadRes();
+  timer = setInterval(() => { if (!document.hidden) loadRes(); }, 10000);
 }
 
-function start(){
-  $("login").hidden = true; $("dash").hidden = false;
-  clearInterval(timer);
-  timer = setInterval(() => { if (!document.hidden) load(); }, REFRESH_MS);
+function parseXlsx(wb){
+  const errs = [], info = wb.Sheets["Informations"], qs = wb.Sheets["Questions"];
+  if (!info || !qs) return {errs: ["Le fichier doit contenir les feuilles « Informations » et « Questions » : utilisez le modèle."]};
+  const cell = a => String((info[a] || {}).v ?? "").trim();
+  const titre = cell("B1"), slug = cell("B2").toLowerCase(), questions = [];
+  XLSX.utils.sheet_to_json(qs, {header: 1, defval: ""}).slice(1).forEach((r, i) => {
+    const texte = String(r[1]).trim(); if (!texte) return;
+    const options = r.slice(4, 14).map(x => String(x).trim()).filter(Boolean);
+    const autre = /^oui/i.test(String(r[3]).trim());
+    if (options.length + (autre ? 1 : 0) < 2) errs.push("Ligne " + (i + 2) + " : au moins 2 choix sont nécessaires (ou 1 option avec « Autre » autorisé).");
+    questions.push({texte, multiple: /plusieurs/i.test(r[2]), autre, options});
+  });
+  if (!titre) errs.push("Titre manquant (feuille Informations, cellule B1).");
+  if (!/^[a-z0-9-]{3,50}$/.test(slug)) errs.push("Adresse courte invalide (cellule B2) : 3 à 50 caractères, minuscules, chiffres et tirets.");
+  if (!questions.length) errs.push("Aucune question trouvée.");
+  return {titre, slug, questions, errs};
 }
-
-function logout(msg){
-  clearInterval(timer); setTok(""); token = "";
-  $("dash").hidden = true; $("login").hidden = false;
-  $("lerr").textContent = msg || ""; $("tok").value = "";
-}
-
-async function enter(){
-  token = $("tok").value.trim() || getTok();
-  if (!token){ $("lerr").textContent = "Entrez le code d'accès."; return; }
-  $("lerr").textContent = "";
-  const r = await api("/api/stats");
-  if (r.status === 401){ logout("Code d'accès incorrect."); return; }
-  if (!r.ok){ $("lerr").textContent = "Le serveur ne répond pas. Réessayez."; return; }
-  setTok(token); start(); render(await r.json());
-  $("maj").textContent = "Mise à jour automatique toutes les 10 secondes";
-}
-
-$("enter").addEventListener("click", enter);
-$("tok").addEventListener("keydown", e => { if (e.key === "Enter") enter(); });
-$("out").addEventListener("click", () => logout(""));
-document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("dash").hidden) load(); });
-$("csv").addEventListener("click", async () => {
-  const r = await api("/api/export");
-  if (!r.ok){ alert("Téléchargement impossible."); return; }
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(await r.blob()); a.download = "reponses-qcm.csv"; a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+$("file").addEventListener("change", async e => {
+  const f = e.target.files[0]; draft = null; $("create").disabled = true; $("nerr").textContent = ""; $("prev").textContent = "";
+  if (!f) return;
+  try{ draft = parseXlsx(XLSX.read(await f.arrayBuffer())); }catch(x){ $("nerr").textContent = "Fichier illisible : utilisez le modèle .xlsx."; return; }
+  if (draft.titre) $("prev").append(el("h3", "", draft.titre), el("p", "muted", "Adresse : /q/" + draft.slug));
+  const ol = el("ol"); draft.questions.forEach(q => ol.append(el("li", "", q.texte + " (" + (q.multiple ? "plusieurs choix" : "un seul choix") + ", " + q.options.join(" / ") + (q.autre ? " / Autre" : "") + ")")));
+  $("prev").append(ol);
+  if (draft.errs.length) $("nerr").textContent = draft.errs.join(" "); else $("create").disabled = false;
+});
+$("create").addEventListener("click", async () => {
+  $("create").disabled = true;
+  const r = await post("/api/qcm", draft);
+  if (r.ok){ loadList(); return; }
+  const d = await r.json().catch(() => ({}));
+  $("nerr").textContent = d.error === "adresse_prise" ? "Cette adresse courte est déjà utilisée." : "Création impossible, vérifiez le fichier.";
+  $("create").disabled = false;
 });
 
-if (getTok()){ $("tok").value = getTok(); enter(); }
+async function loadTeam(){
+  view("team"); $("terr").textContent = "";
+  const box = $("team"); box.textContent = "";
+  const users = await (await call("/api/team")).json();
+  const owners = users.filter(u => u.role === "owner").length;
+  users.forEach(u => {
+    const row = el("div", "rowx item"), t = el("span", "");
+    t.append(document.createTextNode(u.email + " "), el("span", "badge", u.role === "owner" ? "Super admin" : "Administrateur"));
+    const acts = el("div", "tools");
+    const add = (txt, fn) => { const x = el("button", "small", txt); x.addEventListener("click", fn); acts.append(x); };
+    if (u.role === "admin"){
+      add("Nommer super admin", async () => {
+        if (confirm(u.email + " aura les mêmes pouvoirs que vous : ajouter des administrateurs et nommer d'autres super admins. Confirmer ?")){ await post("/api/team", {email: u.email, role: "owner"}); loadTeam(); }
+      });
+      add("Retirer", async () => { await post("/api/team", {email: u.email}, "DELETE"); loadTeam(); });
+    } else if (u.email === me.email && owners > 1){
+      add("Redevenir administrateur", async () => {
+        if (!confirm("Vous perdrez le titre de super admin. Confirmer ?")) return;
+        const r = await post("/api/team", {email: u.email, role: "admin"});
+        if (r.ok) location.reload(); else $("terr").textContent = "Impossible de quitter le titre.";
+      });
+    }
+    row.append(t, acts); box.append(row);
+  });
+  if (owners < 2) box.append(el("p", "muted", "Conseil : nommez un second super admin pour ne pas perdre l'accès si votre compte Google est bloqué."));
+}
+$("add").addEventListener("click", async () => {
+  const r = await post("/api/team", {email: $("mail").value});
+  if (!r.ok){ $("terr").textContent = "Adresse e-mail invalide."; return; }
+  $("mail").value = ""; loadTeam();
+});
+
+$("out").addEventListener("click", async () => { await post("/auth/logout", {}); location.reload(); });
+$("nav-list").addEventListener("click", loadList);
+$("nav-team").addEventListener("click", loadTeam);
+$("new").addEventListener("click", () => { view("new"); $("file").value = ""; $("prev").textContent = ""; $("nerr").textContent = ""; $("create").disabled = true; });
+$("cancel").addEventListener("click", loadList);
+$("back").addEventListener("click", loadList);
+$("csv").addEventListener("click", async () => {
+  const r = await call("/api/qcm/" + current + "/export"); if (!r.ok) return;
+  const a = document.createElement("a"); a.href = URL.createObjectURL(await r.blob()); a.download = "reponses-" + current + ".csv"; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+});
+init();
 </script>
 </body>
 </html>

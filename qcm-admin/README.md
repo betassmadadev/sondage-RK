@@ -1,23 +1,13 @@
-# QCM étude de marché : interface administrateur (Cloudflare Workers + D1)
+# QCM : administration (Cloudflare Workers + D1)
 
-Résumé des résultats mis à jour toutes les 10 secondes : total, réponses du jour, graphique sur 14 jours, détail par question, export CSV.
-Cette interface lit la **même base D1** que le questionnaire (dossier voisin `qcm-cloudflare`). Elle ne reçoit aucune réponse.
+Création des QCM par import Excel, activation et clôture, résultats mis à jour toutes les 10 secondes, export CSV, gestion de l'équipe.
+Cette interface utilise la même base D1 que `qcm-cloudflare`.
 
-## Mise en ligne
-
-1. La base `qcm-marche` doit déjà exister (voir le README de `qcm-cloudflare`).
-   Copier le même `database_id` dans `wrangler.toml`.
-2. Relier le dépôt : Workers & Pages > Create > Import a repository (Git), même dépôt.
-   - Root directory : `qcm-admin`
-   - Build command : vide
-   - Deploy command : `npx wrangler deploy`
-3. Après le premier déploiement : projet > Settings > Variables and secrets, ajouter en type Secret
-   `ADMIN_TOKEN` (un mot de passe long, le code d'accès des administrateurs), puis redéployer.
-
-Adresse : `https://qcm-admin.VOTRE-COMPTE.workers.dev/`
-
-## Sécurité
-
-- Le code d'accès est vérifié côté serveur. C'est un code partagé par tous les administrateurs.
-- Pour un accès par personne, protégez tout le site avec Cloudflare Access (Zero Trust, gratuit jusqu'à 50 personnes) : projet > Settings > Domains & Routes, puis Access.
-- La page porte une balise anti-indexation pour les moteurs de recherche.
+- Tout le monde se connecte avec Google. `OWNER_EMAIL` n'est lu qu'une fois : à la première connexion de cette adresse, elle devient super admin (propriétaire). Ensuite le secret est ignoré et peut être supprimé.
+- Seuls les super admins ajoutent ou retirent les administrateurs et nomment d'autres super admins (onglet Équipe). Un super admin ne peut être retiré par personne : il peut seulement se retirer le titre lui-même, s'il en reste un autre.
+- Les rôles sont relus en base à chaque requête : un administrateur retiré perd l'accès immédiatement.
+- `public/modele-qcm.xlsx` : le modèle Excel proposé au téléchargement.
+- `public/vendor/xlsx.mini.min.js` : bibliothèque de lecture Excel (SheetJS 0.18.5), servie par le site lui-même.
+- `wrangler.toml` : renseigner `PUBLIC_URL` (adresse du site public) ; le `database_id` doit être le même que côté public.
+- Cloudflare : Root directory `qcm-admin`, commande de déploiement `npx wrangler deploy`.
+- Secrets : `OWNER_EMAIL`, `SESSION_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (voir INSTALLATION.md).

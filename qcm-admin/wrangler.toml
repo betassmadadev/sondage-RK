@@ -6,6 +6,11 @@ compatibility_date = "2025-09-01"
 directory = "./public"
 binding = "ASSETS"
 
+[vars]
+# Adresse du site public (pour afficher le lien de chaque QCM). Sans "/" final.
+PUBLIC_URL = "https://REMPLACEZ-PAR-L-ADRESSE-DU-SITE-PUBLIC"
+
+# Même base D1 que le questionnaire public : mettre exactement le même database_id.
 [[d1_databases]]
 binding = "DB"
 database_name = "qcm-etudemarcher"

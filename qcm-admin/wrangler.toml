@@ -1,0 +1,13 @@
+name = "qcm-admin"
+main = "src/index.js"
+compatibility_date = "2025-09-01"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+# Même base D1 que le questionnaire : mettre exactement le même database_id.
+[[d1_databases]]
+binding = "DB"
+database_name = "qcm-marche"
+database_id = "REMPLACEZ-PAR-L-ID-DE-VOTRE-BASE"

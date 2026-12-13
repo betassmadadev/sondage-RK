@@ -39,8 +39,16 @@ button{font:600 1rem Figtree,sans-serif;padding:14px 22px;border-radius:10px;bor
 .phrase{min-height:3em;font-size:1.1rem;font-weight:600;color:var(--brand);animation:rise .45s both}
 .wait .t{display:block;max-width:280px;height:10px;margin:0 auto;border-radius:99px;background:var(--sel);overflow:hidden}
 .wait .t i{display:block;height:100%;width:0;background:var(--accent)}
-.spin{width:64px;height:64px;margin:0 auto 18px;border-radius:50%;border:6px solid var(--line);border-top-color:var(--accent);animation:spin .9s linear infinite}
-@keyframes spin{to{transform:rotate(360deg)}}
+.chart{display:flex;align-items:flex-end;justify-content:center;gap:9px;height:90px;margin:0 auto 20px;border-bottom:3px solid var(--line);width:170px;padding:0 8px}
+.chart i{width:20px;height:100%;border-radius:8px 8px 0 0;background:var(--accent);transform-origin:bottom;animation:grow 1.3s ease-in-out infinite alternate}
+.chart i:nth-child(even){background:var(--brand)}
+.chart i:nth-child(1){animation-delay:-.2s}.chart i:nth-child(2){animation-delay:-.9s}.chart i:nth-child(3){animation-delay:-.5s}.chart i:nth-child(4){animation-delay:-1.2s}.chart i:nth-child(5){animation-delay:-.7s}
+@keyframes grow{from{transform:scaleY(.18)}to{transform:scaleY(1)}}
+/* Reflet qui balaie les barres de progression */
+.bar i,.wait .t i{position:relative;overflow:hidden}
+.bar i::after,.wait .t i::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 20%,rgba(255,255,255,.75) 50%,transparent 80%);transform:translateX(-100%);animation:shine 1.6s ease-in-out infinite}
+@keyframes shine{to{transform:translateX(100%)}}
+@media (prefers-reduced-motion:reduce){.bar i::after,.wait .t i::after{display:none}}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}}
 .card{margin:28px 0;text-align:left;animation:rise .5s both}
 .hero{text-align:center}
@@ -75,7 +83,7 @@ h2:focus{outline:none}
 .hello>*{animation:rise .5s both}
 .hello>:nth-child(2){animation-delay:.08s}.hello>:nth-child(3){animation-delay:.16s}.hello>:nth-child(4){animation-delay:.24s}.hello>:nth-child(5){animation-delay:.32s}
 @media (prefers-reduced-motion:reduce){#quiz h2,#quiz .opt,#quiz .other,.hello>*{animation:none}}
-@media (prefers-reduced-motion:reduce){.spin,.card,.phrase{animation:none}.score i{transition:none}}
+@media (prefers-reduced-motion:reduce){.chart i,.card,.phrase{animation:none}.chart i:nth-child(odd){transform:scaleY(.6)}.score i{transition:none}}
 
 /* Page d'accueil */
 #intro{min-height:calc(100vh - 68px);min-height:calc(100dvh - 68px);display:flex;flex-direction:column;justify-content:center}
@@ -245,7 +253,9 @@ function montrerBilan(){
   const attente = noeud("div", "wait"), phrase = noeud("p", "phrase"), barre = noeud("span", "t"), jauge = noeud("i");
   phrase.setAttribute("role", "status");
   barre.append(jauge);
-  attente.append(noeud("div", "spin"), phrase, barre);
+  const graphe = noeud("div", "chart"); graphe.setAttribute("aria-hidden", "true");
+  for (let k = 0; k < 5; k++) graphe.append(noeud("i"));
+  attente.append(graphe, phrase, barre);
   box.append(attente);
   const phrases = [
     "Lecture de vos réponses…",

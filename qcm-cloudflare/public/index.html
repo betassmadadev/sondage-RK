@@ -67,9 +67,6 @@ span.visuel{width:auto;height:auto;line-height:1}
 .second .visuel{width:26px;height:26px;font-size:1.3rem;margin:-4px 4px 0}
 .graph.barres{height:150px}
 .graph{position:relative;height:300px;margin:6px 0 10px}
-.melange{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.melange li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;font-size:.95rem}
-.melange .visuel{width:34px;height:34px;font-size:1.6rem}
 .partage{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px 18px 16px}
 .partage .pied{margin:14px 0 0;text-align:center;font-size:.85rem;color:var(--muted)}
 .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
@@ -379,13 +376,6 @@ function dessinerBilan(box){
     cv.setAttribute("role", "img");
     cv.setAttribute("aria-label", r.ordre.map(k => r.profils[k].nom + " " + r.pct[k] + " %").join(", "));
     g.append(cv); c.append(g);
-    const ul = noeud("ul", "melange");
-    r.ordre.forEach(k => {
-      const li = noeud("li");
-      li.append(visuel(r.profils[k].emoji), noeud("span", "", r.profils[k].nom), noeud("strong", "", r.pct[k] + " %"));
-      ul.append(li);
-    });
-    c.append(ul);
     zoneImage.append(noeud("p", "pied", "Sondage « " + TITRE + " » · " + location.host));
     dessinerGraphique(cv, r);
     partage = "Mon profil : " + p.nom + " (sondage « " + TITRE + " »). Et vous ?";

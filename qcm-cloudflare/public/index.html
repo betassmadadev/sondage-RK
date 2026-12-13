@@ -134,7 +134,6 @@ async function send(){
     slug: SLUG,
     deviceId: deviceId(),
     reponses: Q.map((q, k) => ({
-      question: q.t,
       choix: A[k].sel,
       autre: A[k].sel.includes("Autre") ? A[k].other.trim() : ""
     }))

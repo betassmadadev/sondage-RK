@@ -12,7 +12,7 @@ const txt = (v, n) => String(v ?? "").slice(0, n);
 
 export async function onRequestPost({ request, env }) {
   const raw = await request.text();
-  if (raw.length > 30000) return json({ error: "trop_gros" }, 413);
+  if (raw.length > 80000) return json({ error: "trop_gros" }, 413);
   let body;
   try { body = JSON.parse(raw); } catch { return json({ error: "invalide" }, 400); }
 
@@ -42,7 +42,7 @@ export async function onRequestPost({ request, env }) {
   }
 
   const ip = request.headers.get("CF-Connecting-IP") || "inconnue";
-  const ipHash = await sha256((env.IP_SALT || "qcm") + ip);
+  const ipHash = await sha256((env.QCM_IP_SALT || "qcm") + ip);
   const { n } = await env.DB
     .prepare("SELECT COUNT(*) AS n FROM reponses WHERE ip_hash = ? AND created_at > ?")
     .bind(ipHash, Date.now() - 3600 * 1000).first();

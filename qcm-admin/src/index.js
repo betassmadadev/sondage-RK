@@ -1,12 +1,12 @@
 // Worker admin : connexion Google, équipe (super admins et administrateurs), QCM, résultats.
-// OWNER_EMAIL n'est lu qu'une fois : à la première connexion de cette adresse, tant qu'il n'existe aucun super admin.
+// QCM_OWNER_EMAIL n'est lu qu'une fois : à la première connexion de cette adresse, tant qu'il n'existe aucun super admin.
 import { onRequestGet as stats } from "./api/stats.js";
 import { onRequestGet as exporter } from "./api/export.js";
 
 const enc = new TextEncoder();
 const b64u = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
-const hmacKey = env => crypto.subtle.importKey("raw", enc.encode(env.SESSION_SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
+const hmacKey = env => crypto.subtle.importKey("raw", enc.encode(env.QCM_SESSION_SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
 
 async function sign(env, obj) {
   const p = b64u(enc.encode(JSON.stringify(obj)));
@@ -36,9 +36,12 @@ const redirect = (loc, cookies = []) => {
 const sessionCookie = async (env, email, role) =>
   setCookie("s", await sign(env, { email, role, exp: Date.now() + 12 * 3600e3 }), 43200);
 
+// Secret du Secrets Store : se lit avec get(), qui échoue si le secret n'existe pas.
+const lireSecret = async binding => { try { return (await binding.get()) || ""; } catch { return ""; } };
+
 export default {
   async fetch(request, env) {
-    if (!env.SESSION_SECRET) return new Response("Configuration incomplète : secret SESSION_SECRET manquant.", { status: 500 });
+    if (!env.QCM_SESSION_SECRET) return new Response("Configuration incomplète : secret QCM_SESSION_SECRET manquant.", { status: 500 });
     const url = new URL(request.url), p = url.pathname, m = request.method;
     if (m !== "GET" && m !== "HEAD") {
       const o = request.headers.get("Origin");
@@ -48,25 +51,28 @@ export default {
       if (p === "/auth/logout" && m === "POST") return json({ ok: true }, 200, [setCookie("s", "", 0)]);
 
       if (p === "/auth/google") {
-        if (!env.GOOGLE_CLIENT_ID) return redirect("/?erreur=google_non_configure");
+        const clientId = await lireSecret(env.GOOGLE_CLIENT_ID);
+        if (!clientId) return redirect("/?erreur=google_non_configure");
         const state = b64u(crypto.getRandomValues(new Uint8Array(16)));
         const u = new URL("https://accounts.google.com/o/oauth2/v2/auth");
-        u.search = new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID, redirect_uri: url.origin + "/auth/callback", response_type: "code", scope: "openid email", state, prompt: "select_account" });
+        u.search = new URLSearchParams({ client_id: clientId, redirect_uri: url.origin + "/auth/callback", response_type: "code", scope: "openid email", state, prompt: "select_account" });
         return redirect(u.toString(), [setCookie("st", state, 600)]);
       }
       if (p === "/auth/callback") {
         const code = url.searchParams.get("code"), st = cookie(request, "st");
         if (!code || !st || st !== url.searchParams.get("state")) return redirect("/?erreur=connexion");
+        const [clientId, clientSecret] = await Promise.all([lireSecret(env.GOOGLE_CLIENT_ID), lireSecret(env.GOOGLE_CLIENT_SECRET)]);
+        if (!clientId || !clientSecret) return redirect("/?erreur=google_non_configure");
         const r = await fetch("https://oauth2.googleapis.com/token", {
           method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" },
-          body: new URLSearchParams({ code, client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET, redirect_uri: url.origin + "/auth/callback", grant_type: "authorization_code" }),
+          body: new URLSearchParams({ code, client_id: clientId, client_secret: clientSecret, redirect_uri: url.origin + "/auth/callback", grant_type: "authorization_code" }),
         });
         if (!r.ok) return redirect("/?erreur=connexion");
         const c = JSON.parse(new TextDecoder().decode(unb64u((await r.json()).id_token.split(".")[1])));
-        if (c.aud !== env.GOOGLE_CLIENT_ID || !c.email_verified || !/^(https:\/\/)?accounts\.google\.com$/.test(c.iss) || c.exp * 1000 < Date.now()) return redirect("/?erreur=connexion");
+        if (c.aud !== clientId || !c.email_verified || !/^(https:\/\/)?accounts\.google\.com$/.test(c.iss) || c.exp * 1000 < Date.now()) return redirect("/?erreur=connexion");
         const email = String(c.email).toLowerCase();
         let row = await env.DB.prepare("SELECT role FROM admins WHERE email = ?").bind(email).first();
-        if (!row && env.OWNER_EMAIL && email === String(env.OWNER_EMAIL).trim().toLowerCase()) {
+        if (!row && env.QCM_OWNER_EMAIL && email === String(env.QCM_OWNER_EMAIL).trim().toLowerCase()) {
           // Amorçage unique : ne fait rien si un super admin existe déjà.
           await env.DB.prepare("INSERT OR IGNORE INTO admins (email, added_at, role) SELECT ?, ?, 'owner' WHERE NOT EXISTS (SELECT 1 FROM admins WHERE role = 'owner')").bind(email, Date.now()).run();
           row = await env.DB.prepare("SELECT role FROM admins WHERE email = ?").bind(email).first();
@@ -92,7 +98,7 @@ export default {
 
 async function api(request, env, url, s) {
   const p = url.pathname, m = request.method, owner = s.role === "owner";
-  if (p === "/api/me") return json({ email: s.email, role: s.role, publicUrl: env.PUBLIC_URL || "" });
+  if (p === "/api/me") return json({ email: s.email, role: s.role, publicUrl: String(env.PUBLIC_URL || "").replace(/\/+$/, "") });
 
   if (p === "/api/team") {
     if (!owner) return json({ error: "interdit" }, 403);

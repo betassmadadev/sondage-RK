@@ -1,14 +1,7 @@
-// GET /api/stats : résumé agrégé des réponses, pour l'interface admin.
-// Protégé par ADMIN_TOKEN (en-tête "Authorization: Bearer <token>").
+// GET /api/qcm/<adresse>/stats : résumé agrégé des réponses d'un QCM.
+// La session administrateur est vérifiée par src/index.js.
 const json = (o, status = 200) =>
   new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
-
-export function sameToken(a, b) {
-  if (a.length !== b.length) return false;
-  let d = 0;
-  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return d === 0;
-}
 
 export async function onRequestGet({ env, qid }) {
   const { results } = await env.DB

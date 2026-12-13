@@ -7,83 +7,174 @@
 <title>Administration des QCM</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f2f7f5;--card:#fff;--ink:#12332e;--muted:#58716c;--line:#cfdcd8;--brand:#0f5c55;--brand-ink:#fff;--accent:#e8a317;--track:#e3f1ee}
-@media (prefers-color-scheme:dark){:root{--bg:#0d1f1c;--card:#142b27;--ink:#e8f2ef;--muted:#9bb5af;--line:#2a4640;--brand:#3fb8a8;--brand-ink:#08201c;--accent:#f0b43a;--track:#1b3a35}}
+:root{--bg:#f5f7fb;--card:#fff;--ink:#172033;--muted:#667085;--line:#e4e7ee;--brand:#3b5bdb;--brand-ink:#fff;--soft:#eef2ff;--side:#111a2e;--side-ink:#aab4cc;--ok:#087443;--ok-bg:#e3f6ec;--warn:#93590c;--warn-bg:#fdf1da;--bad:#b42318;--shadow:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08)}
+@media (prefers-color-scheme:dark){:root{--bg:#0c111d;--card:#151c2c;--ink:#e8ecf5;--muted:#98a2b8;--line:#273047;--brand:#7c93ff;--brand-ink:#0c111d;--soft:#1e2745;--side:#090d17;--side-ink:#98a2b8;--ok:#6ce0a4;--ok-bg:#12352a;--warn:#f5c264;--warn-bg:#3a2d12;--bad:#ff9b91;--shadow:none}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif}
-main{max-width:980px;margin:0 auto;padding:20px 16px 56px}
-h1,h2,h3{font-family:"Bricolage Grotesque",Figtree,sans-serif;line-height:1.15;margin:0}
-h1{font-size:1.8rem}
-h3{font-size:1.1rem;margin-bottom:12px}
-.muted{color:var(--muted);font-size:.9rem}
-.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:18px}
-.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-button,input{font:inherit}
-button{padding:10px 16px;border-radius:8px;border:2px solid var(--brand);background:transparent;color:var(--brand);font-weight:600;cursor:pointer;min-height:44px}
-button.go{background:var(--brand);color:var(--brand-ink)}
-button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:16px}
-.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
-.kpi b{display:block;font:700 2.2rem "Bricolage Grotesque",sans-serif;line-height:1.1}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:12px}
-.bar{margin:10px 0}
-.bar .l{display:flex;justify-content:space-between;gap:12px;font-size:.95rem}
-.bar .t{height:10px;background:var(--track);border-radius:5px;overflow:hidden;margin-top:4px}
-.bar .t i{display:block;height:100%;background:var(--brand);border-radius:5px}
-.days{display:flex;align-items:flex-end;gap:4px;height:90px;margin-top:8px}
-.days div{flex:1;background:var(--brand);border-radius:3px 3px 0 0;min-height:2px}
-.autres{margin:12px 0 0;padding-left:18px;font-size:.9rem;color:var(--muted)}
-#login{max-width:380px;margin:12vh auto 0}
-#login input{width:100%;padding:12px;margin:12px 0;border:2px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
-.err{color:#b3261e;min-height:1.4em;margin:0}
-@media (prefers-color-scheme:dark){.err{color:#ff8a80}}
-.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--accent);margin-right:6px}
 [hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
+h1,h2,h3{margin:0;line-height:1.25;letter-spacing:-.01em}
+h1{font-size:1.45rem}h2{font-size:1.3rem}h3{font-size:1rem;margin-bottom:12px}
+.muted{color:var(--muted);font-size:.875rem}
+a{color:var(--brand)}
+button,input{font:inherit;color:inherit}
+button,a.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-weight:600;cursor:pointer;text-decoration:none}
+button:hover,a.btn:hover{border-color:var(--brand)}
+button.go,a.go{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+button.small{min-height:34px;padding:4px 11px;font-size:.85rem}
+button.danger{color:var(--bad)}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+input[type=email],input[type=search]{width:100%;min-height:40px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;box-shadow:var(--shadow)}
+.rowx{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.err{color:var(--bad);min-height:1.4em;margin:10px 0}
 
-a.btn,button{display:inline-block;text-decoration:none;padding:10px 16px;border-radius:8px;border:2px solid var(--brand);background:transparent;color:var(--brand);font-weight:600;cursor:pointer;min-height:44px}
-a.go,button.go{background:var(--brand);color:var(--brand-ink)}
-button.small{padding:6px 12px;min-height:36px}
-input[type=text],input[type=email],input[type=password]{width:100%;padding:12px;border:2px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);margin:8px 0}
-.rowx{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
-.item{margin-bottom:10px}
-.badge{display:inline-block;padding:2px 10px;border-radius:12px;background:var(--track);font-size:.85rem;font-weight:600}
-hr{border:0;border-top:1px solid var(--line);margin:18px 0}
-#login{max-width:420px}
-.prev li{margin-bottom:4px}
+#login{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:100vh}
+.hero{background:radial-gradient(circle at 15% 10%,#3b5bdb 0,transparent 55%),radial-gradient(circle at 90% 95%,#6d3fc4 0,transparent 50%),#111a2e;color:#fff;padding:40px clamp(28px,5vw,64px);display:flex;flex-direction:column;justify-content:space-between;gap:32px}
+.hero .logo{padding:0}
+.hero h2{font-size:clamp(1.7rem,3vw,2.5rem);max-width:14em}
+.hero ul{list-style:none;padding:0;margin:28px 0 0;display:grid;gap:14px;color:#dbe2f5}
+.hero li::before{content:"✓";display:inline-grid;place-items:center;width:22px;height:22px;margin-right:12px;border-radius:50%;background:rgba(255,255,255,.16);font-size:.75rem;color:#fff}
+.foot{font-size:.85rem;color:#aab4cc}
+.panel{display:grid;place-items:center;padding:32px 20px}
+.card{width:100%;max-width:380px}
+.card .logo{display:none;color:var(--ink)}
+.card h1{font-size:1.9rem;margin-bottom:6px}
+#glogin{width:100%;min-height:48px;margin-top:20px}
+#lerr{background:color-mix(in srgb,var(--bad) 10%,transparent);border-radius:8px;padding:10px 12px;margin:18px 0 0}
+#lerr:empty{display:none}
+.help{margin-top:18px;text-align:center}
+@media (max-width:820px){
+  #login{display:flex;flex-direction:column}
+  .hero{display:none}
+  .panel{flex:1}
+  .card .logo{display:flex;padding-bottom:28px}
+}
+
+#app{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
+aside{background:var(--side);color:var(--side-ink);padding:22px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
+.logo{display:flex;align-items:center;gap:10px;color:#fff;font-weight:700;padding:0 8px 22px}
+.logo i{font-style:normal;background:var(--brand);color:var(--brand-ink);border-radius:8px;width:32px;height:32px;display:grid;place-items:center}
+aside button{justify-content:flex-start;background:transparent;border-color:transparent;color:var(--side-ink)}
+aside button:hover{color:#fff;border-color:transparent;background:rgba(255,255,255,.07)}
+aside button.on{background:rgba(255,255,255,.12);color:#fff}
+.user{margin-top:auto;border-top:1px solid rgba(255,255,255,.12);padding-top:14px}
+.user .me{display:flex;gap:10px;align-items:center;padding:0 8px 8px;min-width:0}
+.user .me div{min-width:0;font-size:.8rem}
+.user b{display:block;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+#ava{flex:none;width:34px;height:34px;border-radius:50%;background:var(--soft);color:var(--brand);display:grid;place-items:center;font-weight:700}
+main{padding:28px clamp(16px,4vw,40px) 60px;max-width:1180px;width:100%;min-width:0}
+main>header{margin-bottom:22px}
+
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:18px}
+.kpi b{display:block;font-size:2rem;line-height:1.2;margin-top:4px}
+.bar-top{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.bar-top input{flex:1;min-width:200px}
+.seg button.on{background:var(--soft);border-color:var(--brand);color:var(--brand)}
+#list{display:grid;gap:10px}
+.qcm{display:grid;grid-template-columns:minmax(180px,1fr) 90px 110px 340px;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;box-shadow:var(--shadow)}
+.qcm .tools{justify-content:flex-end}
+.info{min-width:0;overflow-wrap:anywhere}.info b{display:block}
+.nums span{display:block}
+.badge{justify-self:start;display:inline-block;padding:2px 10px;border-radius:99px;font-size:.78rem;font-weight:600;background:var(--soft);color:var(--brand)}
+.badge.actif{background:var(--ok-bg);color:var(--ok)}
+.badge.clos{background:var(--warn-bg);color:var(--warn)}
+.empty{text-align:center;padding:44px 16px;border:1px dashed var(--line);border-radius:12px;grid-column:1/-1}
+.empty b,.empty span{display:block}
+
+#drop{display:block;border:2px dashed var(--line);border-radius:12px;padding:30px 16px;text-align:center;cursor:pointer;margin:12px 0}
+#drop:hover,#drop.over{border-color:var(--brand);background:var(--soft)}
+#drop input{display:block;margin:12px auto 0;max-width:100%}
+.prev li{margin-bottom:6px}
+
+#team{margin-top:8px}
+#team .item{padding:12px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+
+.days{display:flex;gap:6px;height:150px;margin:8px 0}
+.col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;min-width:0;font-size:.75rem;color:var(--muted)}
+.col i{display:block;width:100%;min-height:3px;background:var(--brand);border-radius:4px 4px 0 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:14px}
+.bar{margin:12px 0}
+.bar .l{display:flex;justify-content:space-between;gap:12px;font-size:.9rem}
+.bar .t{height:8px;background:var(--soft);border-radius:99px;overflow:hidden;margin-top:4px}
+.bar .t i{display:block;height:100%;background:var(--brand);border-radius:99px}
+.autres{margin:8px 0 0;padding-left:18px;font-size:.875rem;color:var(--muted);overflow-wrap:anywhere}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,12px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:8px;opacity:0;pointer-events:none;transition:.2s}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media (max-width:1100px){.qcm{grid-template-columns:1fr auto}.qcm .tools{grid-column:1/-1}}
+@media (max-width:760px){
+  #app{display:block}
+  aside{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;padding:12px}
+  .logo{padding:0 8px 0 0}
+  .user{margin:0 0 0 auto;border:0;padding:0}.user .me{display:none}
+}
 </style>
 </head>
 <body>
-<main>
-  <section id="login" class="box">
-    <h1>Espace administrateur</h1>
-    <p class="muted">Connectez-vous avec votre compte Google pour gérer les QCM.</p>
-    <a class="btn go" href="/auth/google" style="width:100%;text-align:center">Se connecter avec Google</a>
-    <p class="err" id="lerr" role="alert"></p>
-  </section>
-
-  <section id="app" hidden>
-    <div class="top">
-      <div><h1>Administration des QCM</h1><div class="muted" id="who"></div></div>
-      <div class="tools">
-        <button id="nav-list">QCM</button>
-        <button id="nav-team" hidden>Équipe</button>
-        <button id="out">Se déconnecter</button>
-      </div>
+<section id="login">
+  <div class="hero">
+    <div class="logo"><i>Q</i>QCM Admin</div>
+    <div>
+      <h2>Vos questionnaires, de la création aux résultats.</h2>
+      <ul>
+        <li>Importez un QCM depuis Excel</li>
+        <li>Suivez les réponses en direct</li>
+        <li>Exportez les données en CSV</li>
+      </ul>
     </div>
+    <span class="foot">Accès réservé à l'équipe</span>
+  </div>
+  <div class="panel">
+    <div class="card">
+      <div class="logo"><i>Q</i>QCM Admin</div>
+      <h1>Connexion</h1>
+      <p class="muted">Utilisez le compte Google autorisé par votre équipe.</p>
+      <p class="err" id="lerr" role="alert"></p>
+      <a class="btn go" id="glogin" href="/auth/google">Continuer avec Google</a>
+      <p class="muted help">Pas encore d'accès ? Demandez à un super admin d'ajouter votre adresse.</p>
+    </div>
+  </div>
+</section>
+
+<div id="app" hidden>
+  <aside>
+    <div class="logo"><i>Q</i>QCM Admin</div>
+    <button id="nav-list">QCM</button>
+    <button id="nav-team" hidden>Équipe</button>
+    <div class="user">
+      <div class="me"><span id="ava"></span><div><b id="who"></b><span id="role"></span></div></div>
+      <button id="out">Se déconnecter</button>
+    </div>
+  </aside>
+
+  <main>
+    <header class="rowx"><h1 id="titre">Tableau de bord</h1></header>
 
     <div id="v-list">
-      <div class="rowx" style="margin-bottom:12px"><h3 style="margin:0">Vos QCM</h3><button class="go" id="new">Créer un QCM</button></div>
+      <div class="kpis">
+        <div class="box kpi"><span class="muted">QCM</span><b id="s-total">0</b></div>
+        <div class="box kpi"><span class="muted">QCM actifs</span><b id="s-actifs">0</b></div>
+        <div class="box kpi"><span class="muted">Réponses reçues</span><b id="s-rep">0</b></div>
+      </div>
+      <div class="bar-top">
+        <input type="search" id="search" placeholder="Rechercher un QCM…" aria-label="Rechercher un QCM">
+        <div class="tools seg"><button data-f="tous" class="on">Tous</button><button data-f="actif">Actifs</button><button data-f="brouillon">Brouillons</button><button data-f="clos">Clos</button></div>
+        <button class="go" id="new">+ Nouveau QCM</button>
+      </div>
       <div id="list"></div>
     </div>
 
     <div id="v-new" hidden>
       <div class="box">
-        <h3>Créer un QCM depuis Excel</h3>
-        <p>1. <a href="/modele-qcm.xlsx" download>Téléchargez le modèle Excel</a> et remplissez-le (titre, adresse courte, une ligne par question).</p>
-        <p>2. Choisissez le fichier rempli :</p>
-        <input type="file" id="file" accept=".xlsx" aria-label="Fichier Excel">
+        <h3>1. Préparez le fichier</h3>
+        <p class="muted">Remplissez le titre, l'adresse courte et une ligne par question.</p>
+        <a class="btn" href="/modele-qcm.xlsx" download>Télécharger le modèle Excel</a>
+        <h3 style="margin-top:24px">2. Importez-le</h3>
+        <label id="drop">Glissez votre fichier .xlsx ici, ou choisissez-le<input type="file" id="file" accept=".xlsx"></label>
         <div id="prev" class="prev"></div>
         <p class="err" id="nerr" role="alert"></p>
         <div class="rowx"><button id="cancel">Annuler</button><button class="go" id="create" disabled>Créer le QCM (brouillon)</button></div>
@@ -92,33 +183,34 @@ hr{border:0;border-top:1px solid var(--line);margin:18px 0}
 
     <div id="v-team" hidden>
       <div class="box">
-        <h3>Équipe</h3>
-        <p class="muted">Les personnes ajoutées peuvent se connecter avec leur compte Google (l'adresse e-mail doit être celle de ce compte).</p>
-        <div class="rowx"><input type="email" id="mail" placeholder="adresse@gmail.com" style="flex:1;margin:0" aria-label="Adresse e-mail"><button class="go" id="add">Ajouter</button></div>
+        <h3>Membres</h3>
+        <p class="muted">Chaque personne se connecte avec le compte Google correspondant à son adresse.</p>
+        <div class="rowx"><input type="email" id="mail" placeholder="adresse@gmail.com" style="flex:1;width:auto" aria-label="Adresse e-mail"><button class="go" id="add">Ajouter</button></div>
         <p class="err" id="terr" role="alert"></p>
         <div id="team"></div>
       </div>
     </div>
 
     <div id="v-res" hidden>
-      <div class="rowx" style="margin-bottom:12px">
+      <div class="rowx" style="margin-bottom:14px">
         <div><h2 id="rt"></h2><div class="muted" id="maj" aria-live="polite"></div></div>
-        <div class="tools"><button id="csv">Télécharger le CSV</button><button id="back">Retour</button></div>
+        <div class="tools"><button id="back">← Retour</button><button class="go" id="csv">Télécharger le CSV</button></div>
       </div>
       <div class="kpis">
         <div class="box kpi"><span class="muted">Réponses au total</span><b id="k1">0</b></div>
         <div class="box kpi"><span class="muted">Aujourd'hui (heure UTC)</span><b id="k2">0</b></div>
-        <div class="box kpi"><span class="muted">Dernière réponse</span><b id="k3" style="font-size:1.3rem">-</b></div>
+        <div class="box kpi"><span class="muted">Dernière réponse</span><b id="k3">-</b></div>
       </div>
-      <div class="box" style="margin-bottom:12px">
+      <div class="box" style="margin-bottom:14px">
         <h3>Réponses par jour, 14 derniers jours</h3>
         <div class="days" id="days" role="img" aria-label="Réponses par jour"></div>
-        <div class="muted" style="display:flex;justify-content:space-between"><span id="d0"></span><span id="d1"></span></div>
+        <div class="rowx muted"><span id="d0"></span><span id="d1"></span></div>
       </div>
       <div class="grid" id="qs"></div>
     </div>
-  </section>
-</main>
+  </main>
+</div>
+<div id="toast" role="status"></div>
 <script src="/vendor/xlsx.mini.min.js"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -140,6 +232,10 @@ function el(tag, cls, text){
   return e;
 }
 
+function toast(msg){ const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 2200); }
+function vide(titre, texte){ const v = el("div", "empty"); v.append(el("b", "", titre), el("span", "muted", texte)); return v; }
+const jour = s => new Date(s + "T00:00:00Z").toLocaleDateString("fr-FR", {day: "numeric", month: "short", timeZone: "UTC"});
+
 function render(d){
   $("k1").textContent = d.total;
   $("k2").textContent = d.aujourdhui;
@@ -147,14 +243,15 @@ function render(d){
   const max = Math.max(1, ...d.parJour.map(x => x.n));
   const days = $("days"); days.textContent = "";
   d.parJour.forEach(x => {
-    const b = el("div"); b.style.height = Math.max(2, x.n / max * 100) + "%";
-    b.title = x.jour + " : " + x.n; days.append(b);
+    const col = el("div", "col"), b = el("i"); b.style.height = (x.n / max * 100) + "%";
+    col.title = x.jour + " : " + x.n;
+    col.append(el("span", "", x.n || ""), b); days.append(col);
   });
-  $("d0").textContent = d.parJour[0].jour;
-  $("d1").textContent = d.parJour[d.parJour.length - 1].jour;
+  $("d0").textContent = jour(d.parJour[0].jour);
+  $("d1").textContent = jour(d.parJour[d.parJour.length - 1].jour);
 
   const qs = $("qs"); qs.textContent = "";
-  if (!d.questions.length){ qs.append(el("p", "muted", "Aucune réponse reçue pour l'instant.")); return; }
+  if (!d.questions.length){ qs.append(vide("Aucune réponse reçue pour l'instant.", "Partagez le lien du QCM : les résultats apparaîtront ici.")); return; }
   d.questions.forEach(q => {
     const box = el("div", "box");
     box.append(el("h3", "", q.question));
@@ -182,7 +279,13 @@ async function call(path, opt = {}){
 }
 const post = (path, body, method = "POST") => call(path, {method, body: JSON.stringify(body)});
 const VIEWS = ["list", "new", "team", "res"];
-function view(v){ clearInterval(timer); VIEWS.forEach(x => $("v-" + x).hidden = x !== v); }
+const TITRES = {list: "Tableau de bord", new: "Nouveau QCM", team: "Équipe", res: "Résultats"};
+function view(v){
+  clearInterval(timer); VIEWS.forEach(x => $("v-" + x).hidden = x !== v);
+  $("titre").textContent = TITRES[v];
+  $("nav-list").classList.toggle("on", v !== "team"); $("nav-team").classList.toggle("on", v === "team");
+  window.scrollTo(0, 0);
+}
 function showLogin(msg){ $("app").hidden = true; $("login").hidden = false; $("lerr").textContent = msg || ""; }
 
 async function init(){
@@ -192,32 +295,58 @@ async function init(){
   if (!r.ok){ showLogin(msgs[err] || ""); return; }
   me = await r.json();
   $("login").hidden = true; $("app").hidden = false;
-  $("who").textContent = me.role === "owner" ? "Super admin : " + me.email : me.email;
+  $("who").textContent = me.email; $("role").textContent = me.role === "owner" ? "Super admin" : "Administrateur"; $("ava").textContent = me.email[0].toUpperCase();
   $("nav-team").hidden = me.role !== "owner";
   history.replaceState(null, "", "/");
   loadList();
 }
 
+let items = [], filtre = "tous";
+const STATUTS = {actif: "Actif", brouillon: "Brouillon", clos: "Clos"};
+
 async function loadList(){
   view("list");
+  items = await (await call("/api/qcm")).json();
+  $("s-total").textContent = items.length;
+  $("s-actifs").textContent = items.filter(q => q.statut === "actif").length;
+  $("s-rep").textContent = items.reduce((n, q) => n + q.nb_reponses, 0);
+  drawList();
+}
+function drawList(){
   const box = $("list"); box.textContent = "";
-  const items = await (await call("/api/qcm")).json();
-  if (!items.length) box.append(el("p", "muted", "Aucun QCM pour l'instant. Cliquez sur « Créer un QCM »."));
-  items.forEach(q => {
-    const b = el("div", "box item"), top = el("div", "rowx");
-    const t = el("div"); t.append(el("b", "", q.titre), document.createTextNode(" "), el("span", "badge", q.statut));
-    top.append(t, el("span", "muted", q.nb_questions + " questions, " + q.nb_reponses + " réponses"));
-    const acts = el("div", "tools"); acts.style.marginTop = "10px";
+  const mot = $("search").value.trim().toLowerCase();
+  const vus = items.filter(q => (filtre === "tous" || q.statut === filtre) && (q.titre + " " + q.slug).toLowerCase().includes(mot));
+  if (!vus.length){
+    box.append(items.length ? vide("Aucun résultat", "Modifiez la recherche ou le filtre.") : vide("Aucun QCM pour l'instant", "Cliquez sur « Nouveau QCM » pour importer votre premier fichier Excel."));
+    return;
+  }
+  vus.forEach(q => {
+    const row = el("div", "qcm"), info = el("div", "info");
+    info.append(el("b", "", q.titre), el("span", "muted", "/q/" + q.slug + " · " + new Date(q.created_at).toLocaleDateString("fr-FR")));
+    const nums = el("div", "nums muted");
+    nums.append(el("span", "", q.nb_questions + " question" + (q.nb_questions > 1 ? "s" : "")), el("span", "", q.nb_reponses + " réponse" + (q.nb_reponses > 1 ? "s" : "")));
+    const acts = el("div", "tools");
     const add = (txt, fn, cls) => { const x = el("button", "small " + (cls || ""), txt); x.addEventListener("click", fn); acts.append(x); };
     add("Résultats", () => openRes(q));
+    add("Copier le lien", async () => {
+      try{ await navigator.clipboard.writeText(me.publicUrl + "/q/" + q.slug); toast("Lien copié"); }
+      catch(e){ prompt("Copiez le lien :", me.publicUrl + "/q/" + q.slug); }
+    });
     if (q.statut !== "actif") add("Activer", () => setStatut(q.slug, "actif"), "go");
     else add("Clôturer", () => setStatut(q.slug, "clos"));
-    add("Copier le lien", async () => { try{ await navigator.clipboard.writeText(me.publicUrl + "/q/" + q.slug); }catch(e){} });
-    if (!q.nb_reponses) add("Supprimer", async () => { if (confirm("Supprimer « " + q.titre + " » ?")){ await call("/api/qcm/" + q.slug, {method: "DELETE"}); loadList(); } });
-    b.append(top, acts); box.append(b);
+    if (!q.nb_reponses) add("Supprimer", async () => { if (confirm("Supprimer « " + q.titre + " » ?")){ const r = await call("/api/qcm/" + q.slug, {method: "DELETE"}); toast(r.ok ? "QCM supprimé" : "Suppression impossible"); loadList(); } }, "danger");
+    row.append(info, el("span", "badge " + q.statut, STATUTS[q.statut] || q.statut), nums, acts);
+    box.append(row);
   });
 }
-async function setStatut(slug, statut){ await post("/api/qcm/" + slug + "/statut", {statut}); loadList(); }
+async function setStatut(slug, statut){
+  const r = await post("/api/qcm/" + slug + "/statut", {statut});
+  toast(r.ok ? (statut === "actif" ? "QCM activé" : "QCM clôturé") : "Action impossible"); loadList();
+}
+$("search").addEventListener("input", drawList);
+document.querySelectorAll("[data-f]").forEach(b => b.addEventListener("click", () => {
+  filtre = b.dataset.f; document.querySelectorAll("[data-f]").forEach(x => x.classList.toggle("on", x === b)); drawList();
+}));
 
 async function loadRes(){
   try{
@@ -275,12 +404,12 @@ async function loadTeam(){
     const row = el("div", "rowx item"), t = el("span", "");
     t.append(document.createTextNode(u.email + " "), el("span", "badge", u.role === "owner" ? "Super admin" : "Administrateur"));
     const acts = el("div", "tools");
-    const add = (txt, fn) => { const x = el("button", "small", txt); x.addEventListener("click", fn); acts.append(x); };
+    const add = (txt, fn, cls) => { const x = el("button", "small " + (cls || ""), txt); x.addEventListener("click", fn); acts.append(x); };
     if (u.role === "admin"){
       add("Nommer super admin", async () => {
         if (confirm(u.email + " aura les mêmes pouvoirs que vous : ajouter des administrateurs et nommer d'autres super admins. Confirmer ?")){ await post("/api/team", {email: u.email, role: "owner"}); loadTeam(); }
       });
-      add("Retirer", async () => { await post("/api/team", {email: u.email}, "DELETE"); loadTeam(); });
+      add("Retirer", async () => { if (!confirm("Retirer " + u.email + " ?")) return; await post("/api/team", {email: u.email}, "DELETE"); toast("Membre retiré"); loadTeam(); }, "danger");
     } else if (u.email === me.email && owners > 1){
       add("Redevenir administrateur", async () => {
         if (!confirm("Vous perdrez le titre de super admin. Confirmer ?")) return;
@@ -309,6 +438,10 @@ $("csv").addEventListener("click", async () => {
   const a = document.createElement("a"); a.href = URL.createObjectURL(await r.blob()); a.download = "reponses-" + current + ".csv"; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 });
+const drop = $("drop");
+["dragenter", "dragover"].forEach(n => drop.addEventListener(n, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(n => drop.addEventListener(n, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => { if (e.dataTransfer.files.length){ $("file").files = e.dataTransfer.files; $("file").dispatchEvent(new Event("change")); } });
 init();
 </script>
 </body>

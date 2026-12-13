@@ -5,7 +5,7 @@ Les QCM sont créés dans l'administration (dossier `qcm-admin`), pas dans ce co
 
 - `public/index.html` : la page du questionnaire (charge les questions depuis la base).
 - `src/` : le Worker (`/api/q/<adresse>` pour lire un QCM, `/api/submit` pour répondre).
-- `schema.sql` : les tables D1 (à exécuter une seule fois, voir INSTALLATION.md).
+- Les tables de la base sont décrites dans le dossier voisin `qcm-database` (migrations numérotées).
 - Cloudflare : Root directory `qcm-cloudflare`, commande de déploiement `npx wrangler deploy`, secret `IP_SALT`.
 
 Anti-doublons : identifiant aléatoire par appareil, plus un garde-fou de 10 envois par heure et par connexion (`src/api/submit.js`).

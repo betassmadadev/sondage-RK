@@ -4,6 +4,7 @@ import { onRequestGet as stats } from "./api/stats.js";
 import { onRequestGet as exporter } from "./api/export.js";
 import { onRequestPost as iaBilan, onRequestGet as iaRoue } from "./api/ia.js";
 import { illustrations } from "./api/illustrations.js";
+import { lirePeriode, debutPeriode, serie } from "./api/periode.js";
 import { tablesReglages, nettoyerReglages, lireReglages } from "./api/reglages.js";
 
 const enc = new TextEncoder();
@@ -159,20 +160,49 @@ async function api(request, env, url, s) {
       await tablesReglages(env);
       await env.DB.prepare("UPDATE questionnaires SET statut = 'clos' WHERE statut = 'actif' AND id IN (SELECT questionnaire_id FROM qcm_reglages WHERE json_extract(data, '$.cloture') <= ?)").bind(Date.now()).run();
     } catch {}
-    return json((await env.DB.prepare(
-      `SELECT q.slug, q.titre, q.statut, q.created_at,
+    // Pour le tableau de bord : réponses des 7 derniers jours, dernière réponse, date de clôture,
+    // et une courbe des 30 derniers jours (une valeur par jour, du plus ancien au plus récent).
+    const JOUR = 86400000, debut = Math.floor(Date.now() / JOUR) * JOUR - 29 * JOUR;
+    const base = `SELECT q.id, q.slug, q.titre, q.statut, q.created_at,
         (SELECT COUNT(*) FROM questions WHERE questionnaire_id = q.id) AS nb_questions,
-        (SELECT COUNT(*) FROM reponses WHERE questionnaire_id = q.id) AS nb_reponses
-       FROM questionnaires q ORDER BY q.id DESC`).all()).results);
+        (SELECT COUNT(*) FROM reponses WHERE questionnaire_id = q.id) AS nb_reponses,
+        (SELECT MAX(created_at) FROM reponses WHERE questionnaire_id = q.id) AS derniere,
+        (SELECT COUNT(*) FROM reponses WHERE questionnaire_id = q.id AND created_at >= ?) AS semaine`;
+    let lignes;
+    try {
+      lignes = (await env.DB.prepare(base + `, (SELECT json_extract(data, '$.cloture') FROM qcm_reglages WHERE questionnaire_id = q.id) AS cloture
+        FROM questionnaires q ORDER BY q.id DESC`).bind(debut + 23 * JOUR).all()).results;
+    } catch {
+      lignes = (await env.DB.prepare(base + ", NULL AS cloture FROM questionnaires q ORDER BY q.id DESC").bind(debut + 23 * JOUR).all()).results;
+    }
+    const { results: jours } = await env.DB.prepare(
+      "SELECT questionnaire_id AS id, CAST((created_at - ?) / 86400000 AS INTEGER) AS j, COUNT(*) AS n FROM reponses WHERE created_at >= ? GROUP BY 1, 2"
+    ).bind(debut, debut).all();
+    let refaits = new Map();
+    try { refaits = new Map((await env.DB.prepare("SELECT questionnaire_id AS id, SUM(fois) AS n FROM refaits GROUP BY 1").all()).results.map(r => [r.id, r.n])); } catch {}
+    const courbes = new Map();
+    for (const r of jours) { if (r.j < 0 || r.j > 29) continue; if (!courbes.has(r.id)) courbes.set(r.id, Array(30).fill(0)); courbes.get(r.id)[r.j] += r.n; }
+    return json(lignes.map(({ id, ...q }) => ({ ...q, refaits: refaits.get(id) || 0, courbe: courbes.get(id) || Array(30).fill(0), debutCourbe: debut })));
   }
   if (p === "/api/qcm" && m === "POST") return createQcm(request, env, s);
 
-  const mm = p.match(/^\/api\/qcm\/([a-z0-9-]{3,50})(?:\/(stats|export|statut|apercu))?$/);
+  // Activité de tous les QCM sur une période (graphique du tableau de bord).
+  if (p === "/api/activite" && m === "GET") {
+    const periode = lirePeriode(request.url), debut = debutPeriode(periode) ?? 0;
+    const [{ results }, premiere] = await Promise.all([
+      env.DB.prepare("SELECT created_at FROM reponses WHERE created_at >= ? LIMIT 200000").bind(debut).all(),
+      env.DB.prepare("SELECT MIN(created_at) AS t FROM reponses").first(),
+    ]);
+    return json({ periode, total: results.length, ...serie(results.map(r => r.created_at), periode, premiere?.t) });
+  }
+
+  const mm = p.match(/^\/api\/qcm\/([a-z0-9-]{3,50})(?:\/(stats|export|statut|apercu|dupliquer))?$/);
   if (mm) {
     const q = await env.DB.prepare("SELECT id FROM questionnaires WHERE slug = ?").bind(mm[1]).first();
     if (!q) return json({ error: "introuvable" }, 404);
-    if (mm[2] === "stats" && m === "GET") return stats({ env, qid: q.id });
+    if (mm[2] === "stats" && m === "GET") return stats({ env, qid: q.id, periode: lirePeriode(request.url) });
     if (mm[2] === "export" && m === "GET") return exporter({ env, qid: q.id, slug: mm[1] });
+    if (mm[2] === "dupliquer" && m === "POST") return dupliquerQcm(env, q.id, mm[1], s);
     // Image d'aperçu du lien partagé, dessinée par l'éditeur : JPEG ou PNG, 1 Mo au plus.
     if (mm[2] === "apercu" && m === "PUT") {
       const b = (await request.json().catch(() => null)) || {};
@@ -208,6 +238,7 @@ async function api(request, env, url, s) {
       try { await env.DB.prepare("DELETE FROM qcm_reglages WHERE questionnaire_id = ?").bind(q.id).run(); } catch {}
       try { await env.DB.prepare("DELETE FROM commentaires WHERE questionnaire_id = ?").bind(q.id).run(); } catch {}
       try { await env.DB.prepare("DELETE FROM apercus WHERE questionnaire_id = ?").bind(q.id).run(); } catch {}
+      try { await env.DB.prepare("DELETE FROM refaits WHERE questionnaire_id = ?").bind(q.id).run(); } catch {}
       return json({ ok: true });
     }
   }
@@ -288,6 +319,26 @@ async function modifierQcm(request, env, id, slugActuel) {
     ).bind(id, i, q.texte, q.multiple, q.autre, JSON.stringify(q.options), id, id)),
   ]);
   return json({ ok: true, slug });
+}
+
+// Copie d'un QCM en brouillon : questions, bilan (profils, liens, illustrations) et réglages ; pas les réponses.
+async function dupliquerQcm(env, id, slug, s) {
+  const q = await env.DB.prepare("SELECT titre FROM questionnaires WHERE id = ?").bind(id).first();
+  const { results: qs } = await env.DB.prepare("SELECT position, texte, multiple, autre, options FROM questions WHERE questionnaire_id = ? ORDER BY position").bind(id).all();
+  // Nouvelle adresse libre : <adresse>-copie, puis -copie-2, -copie-3…
+  const racine = slug.slice(0, 40);
+  let nouveau = racine + "-copie";
+  for (let k = 2; await env.DB.prepare("SELECT 1 FROM questionnaires WHERE slug = ?").bind(nouveau).first(); k++) nouveau = racine + "-copie-" + k;
+  const titre = ("Copie de " + q.titre).slice(0, 120);
+  await env.DB.batch([
+    env.DB.prepare("INSERT INTO questionnaires (slug, titre, statut, created_by, created_at) VALUES (?, ?, 'brouillon', ?, ?)").bind(nouveau, titre, s.email, Date.now()),
+    ...qs.map(r => env.DB.prepare("INSERT INTO questions (questionnaire_id, position, texte, multiple, autre, options) VALUES ((SELECT id FROM questionnaires WHERE slug = ?), ?, ?, ?, ?, ?)")
+      .bind(nouveau, r.position, r.texte, r.multiple, r.autre, r.options)),
+  ]);
+  const nid = (await env.DB.prepare("SELECT id FROM questionnaires WHERE slug = ?").bind(nouveau).first()).id;
+  try { await env.DB.prepare("INSERT INTO bilans (questionnaire_id, data) SELECT ?, data FROM bilans WHERE questionnaire_id = ?").bind(nid, id).run(); } catch {}
+  try { await env.DB.prepare("INSERT INTO qcm_reglages (questionnaire_id, data) SELECT ?, json_set(data, '$.cloture', NULL) FROM qcm_reglages WHERE questionnaire_id = ?").bind(nid, id).run(); } catch {}
+  return json({ ok: true, slug: nouveau, titre });
 }
 
 async function createQcm(request, env, s) {

@@ -9,6 +9,7 @@ Les QCM sont créés dans l'administration (dossier `qcm-admin`), pas dans ce co
 - Cloudflare : Root directory `qcm-cloudflare`, commande de déploiement `npx wrangler deploy`, secret `QCM_IP_SALT` dans le Worker (voir INSTALLATION.md).
 
 Anti-doublons : identifiant aléatoire par appareil, plus un garde-fou de 10 envois par heure et par connexion (`src/api/submit.js`).
+Un appareil qui a déjà répondu peut refaire le sondage et revoir son bilan : sa nouvelle réponse n'est pas gardée, seul le nombre de fois est compté (table `refaits`, affiché dans les résultats).
 Les réponses sont vérifiées côté serveur contre les questions et options enregistrées. Aucune adresse IP n'est stockée en clair.
 
 ## Bilan de fin (profils)

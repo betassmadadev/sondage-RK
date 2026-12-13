@@ -68,6 +68,7 @@ export async function illustrations({ request, env, id, s }) {
 
   if (id !== null && m === "DELETE") {
     await env.DB.prepare("DELETE FROM illustrations WHERE id = ?").bind(id).run();
+    try { await env.DB.prepare("DELETE FROM illustration_vecteurs WHERE id = ?").bind(id).run(); } catch {}
     return json({ ok: true });
   }
   return json({ error: "introuvable" }, 404);

@@ -276,14 +276,12 @@ async function send(){
   }catch(e){ return "erreur"; }
 }
 
+// deja : cet appareil avait déjà répondu. Il refait le sondage comme tout le monde et voit son bilan,
+// sans message particulier ; le serveur ne garde pas cette réponse et compte seulement la participation.
 function fin(deja){
   store("qcm_done_" + SLUG, "1");
-  if (deja){
-    $("endTitle").textContent = "Vous avez déjà répondu";
-    $("endMsg").textContent = "Une seule réponse par appareil est comptée. Merci de votre participation.";
-  }
   show("end"); window.scrollTo(0,0);
-  if (!deja && (!BILAN || BILAN.actif)) montrerBilan();
+  if (!BILAN || BILAN.actif) montrerBilan();
 }
 
 // ---------- Bilan : calculé sur l'appareil, rien de plus n'est envoyé ----------
@@ -546,7 +544,6 @@ async function boot(){
   const fail = (t, m) => { $("endTitle").textContent = t; $("endMsg").textContent = m; show("end"); };
   $("start").disabled = true;
   if (!SLUG) return fail("Questionnaire introuvable", "Utilisez le lien complet du questionnaire.");
-  if (store("qcm_done_" + SLUG)) return fin(true);
   try{
     const r = await fetch("/api/q/" + SLUG, {cache: "no-store"});
     if (!r.ok) return fail("Questionnaire indisponible", "Ce questionnaire n'existe pas ou n'est plus ouvert.");

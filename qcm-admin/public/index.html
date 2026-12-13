@@ -13,8 +13,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Caveat:wght@700&family=Bricolage+Grotesque:wght@700&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f5f7fb;--card:#fff;--ink:#172033;--muted:#667085;--line:#e4e7ee;--brand:#3b5bdb;--brand-ink:#fff;--soft:#eef2ff;--side:#111a2e;--side-ink:#aab4cc;--ok:#087443;--ok-bg:#e3f6ec;--warn:#93590c;--warn-bg:#fdf1da;--bad:#b42318;--shadow:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08)}
-@media (prefers-color-scheme:dark){:root{--bg:#0c111d;--card:#151c2c;--ink:#e8ecf5;--muted:#98a2b8;--line:#273047;--brand:#7c93ff;--brand-ink:#0c111d;--soft:#1e2745;--side:#090d17;--side-ink:#98a2b8;--ok:#6ce0a4;--ok-bg:#12352a;--warn:#f5c264;--warn-bg:#3a2d12;--bad:#ff9b91;--shadow:none}}
+:root{--bg:#f6f4ee;--card:#fff;--ink:#1d2939;--muted:#5f6b7a;--line:#e6e1d6;--brand:#1f3a5f;--brand-ink:#fff;--soft:#eef2f7;--accent:#c87510;--accent-soft:#fbefdc;--side:#16283f;--side-ink:#b4c0d3;
+  --s1:#2b5c94;--s2:#c87510;--s1-clair:#8fb0d6;--s2-clair:#e8b878;--neutre:#c9ced6;--grille:#ebe7de;--ok:#087443;--ok-bg:#e3f6ec;--warn:#93590c;--warn-bg:#fdf1da;--bad:#b42318;--shadow:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08)}
+@media (prefers-color-scheme:dark){:root{--bg:#0c111d;--card:#151c2c;--ink:#e8ecf5;--muted:#a3adc2;--line:#273047;--brand:#8fb3e8;--brand-ink:#0c111d;--soft:#1c2a40;--accent:#d4881a;--accent-soft:#3a2a12;--side:#0a1322;--side-ink:#a3adc2;
+  --s1:#4f8be0;--s2:#d4881a;--s1-clair:#2f5487;--s2-clair:#8a5a1c;--neutre:#4a5368;--grille:#273047;--ok:#6ce0a4;--ok-bg:#12352a;--warn:#f5c264;--warn-bg:#3a2d12;--bad:#ff9b91;--shadow:none}}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
@@ -37,11 +39,13 @@ input[type=email],input[type=search]{width:100%;min-height:40px;padding:8px 12px
 .err{color:var(--bad);min-height:1.4em;margin:10px 0}
 
 #login{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:100vh}
-.hero{background:radial-gradient(circle at 15% 10%,#3b5bdb 0,transparent 55%),radial-gradient(circle at 90% 95%,#6d3fc4 0,transparent 50%),#111a2e;color:#fff;padding:40px clamp(28px,5vw,64px);display:flex;flex-direction:column;justify-content:space-between;gap:32px}
+.hero{background:#16283f;color:#fff;position:relative;overflow:hidden;padding:40px clamp(28px,5vw,64px);display:flex;flex-direction:column;justify-content:space-between;gap:32px}
 .hero .logo{padding:0}
 .hero h2{font-size:clamp(1.7rem,3vw,2.5rem);max-width:14em}
 .hero ul{list-style:none;padding:0;margin:28px 0 0;display:grid;gap:14px;color:#dbe2f5}
-.hero li::before{content:"✓";display:inline-grid;place-items:center;width:22px;height:22px;margin-right:12px;border-radius:50%;background:rgba(255,255,255,.16);font-size:.75rem;color:#fff}
+.hero li::before{content:"✓";display:inline-grid;place-items:center;width:22px;height:22px;margin-right:12px;border-radius:50%;background:#c87510;font-size:.75rem;color:#fff}
+.hero .doodle{position:absolute;right:-30px;bottom:40px;width:min(62%,420px);opacity:.95;pointer-events:none;filter:invert(1) hue-rotate(180deg) brightness(1.1)}
+.hero>*:not(.doodle){position:relative}
 .foot{font-size:.85rem;color:#aab4cc}
 .panel{display:grid;place-items:center;padding:32px 20px}
 .card{width:100%;max-width:380px}
@@ -58,11 +62,11 @@ input[type=email],input[type=search]{width:100%;min-height:40px;padding:8px 12px
   .card .logo{display:flex;padding-bottom:28px}
 }
 
-#app{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
+#app{display:grid;grid-template-columns:248px 1fr;min-height:100vh}
 aside{background:var(--side);color:var(--side-ink);padding:22px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
 .logo{display:flex;align-items:center;gap:10px;color:#fff;font-weight:700;padding:0 8px 22px}
 .logo img{flex:none;display:block}
-.logo .nom{font-family:Caveat,cursive;font-size:1.7rem;font-weight:700;letter-spacing:.3px;line-height:1}
+.logo .nom{font-family:Caveat,cursive;font-size:1.65rem;font-weight:700;letter-spacing:.3px;line-height:1;white-space:nowrap}
 .logo .adm{font-size:.7rem;font-weight:600;text-transform:uppercase;letter-spacing:.08em;opacity:.7;margin-top:4px}
 aside button{justify-content:flex-start;background:transparent;border-color:transparent;color:var(--side-ink)}
 aside button:hover{color:#fff;border-color:transparent;background:rgba(255,255,255,.07)}
@@ -109,6 +113,66 @@ main>header{margin-bottom:22px}
 .bar .t i{display:block;height:100%;background:var(--brand);border-radius:99px}
 .autres{margin:8px 0 0;padding-left:18px;font-size:.875rem;color:var(--muted);overflow-wrap:anywhere}
 .comm{grid-column:1/-1}.comm .autres{max-height:340px;overflow:auto;color:var(--ink);white-space:pre-line}.comm li{margin:6px 0}
+/* Tableau de bord et résultats */
+.kpi>span{display:block}
+aside .logo .adm{display:none}
+.entete-g{align-items:flex-start;margin-bottom:2px}.entete-g h3{margin:6px 0}
+.periode button{min-height:32px;padding:3px 10px;font-size:.82rem}
+.periode button.on{background:var(--soft);border-color:var(--brand);color:var(--brand)}
+.barre-periode{justify-content:flex-start;margin:-4px 0 12px}
+#res-plus{grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr))}
+#res-plus .comm:not(:only-child){grid-column:auto}
+.kpi .delta{font-size:.8rem;font-weight:600}
+.delta.haut{color:var(--ok)}.delta.bas{color:var(--bad)}
+.dash{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:14px;margin-bottom:14px}
+.graphe{position:relative;width:100%}
+#ech{display:grid;gap:8px}
+#ech .it{display:grid;gap:2px;padding:8px 10px;border-radius:8px;background:var(--soft);font-size:.875rem}
+#ech .it b{font-weight:600;overflow-wrap:anywhere}
+.tri{display:flex;align-items:center;gap:6px;font-size:.875rem;color:var(--muted)}
+.qcm{grid-template-columns:minmax(200px,1fr) 92px 130px 150px auto}
+.spark{display:grid;gap:2px;font-size:.78rem;color:var(--muted)}
+.spark svg{width:120px;height:30px;display:block}
+.qcm .titre-qcm{font-weight:600}
+.qcm .meta{display:flex;flex-wrap:wrap;gap:4px 10px}
+.qcm .clot{color:var(--accent);font-weight:600}
+.plus{min-width:40px;padding:4px 10px;font-size:1.1rem;line-height:1}
+#menu-qcm{position:fixed;z-index:20;min-width:210px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(16,24,40,.18);padding:6px;display:grid;gap:2px}
+#menu-qcm button{justify-content:flex-start;border:0;min-height:38px;font-weight:500}
+#menu-qcm button:hover{background:var(--soft)}
+#menu-qcm hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+.qcard h3{margin-bottom:4px}
+.qcard .sous{display:flex;flex-wrap:wrap;gap:4px 12px;margin-bottom:10px}
+.qcard .type{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--accent)}
+.qcard details{margin-top:10px}
+.qcard summary{cursor:pointer;color:var(--brand);font-size:.875rem;font-weight:600}
+.qcard table{width:100%;border-collapse:collapse;margin-top:8px;font-size:.875rem}
+.qcard th,.qcard td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+.qcard td.n,.qcard th.n{text-align:right;font-variant-numeric:tabular-nums}
+.segbar{display:flex;gap:2px;height:44px;border-radius:6px;overflow:hidden;margin:6px 0 8px}
+.segbar div{display:flex;align-items:center;justify-content:center;min-width:0;color:#fff;font-weight:700;font-size:.9rem;white-space:nowrap;overflow:hidden}
+.legende{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.85rem}
+.legende span{display:inline-flex;align-items:center;gap:6px}
+.legende i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.div-row{position:relative;height:40px;margin:8px 0}
+.div-row .bloc{position:absolute;top:0;bottom:0;display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:700;color:#fff;overflow:hidden;white-space:nowrap}
+.div-row .centre{position:absolute;left:50%;top:-4px;bottom:-4px;width:2px;background:var(--ink);opacity:.5}
+.bilan-avis{display:flex;justify-content:space-between;font-size:.85rem;font-weight:600;margin-top:2px}
+.jauges{display:grid;gap:10px}
+.jauge{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:center}
+.jauge .nom{grid-column:2;overflow-wrap:anywhere;font-size:.9rem}
+.jauge .val{grid-column:3;font-weight:600;font-variant-numeric:tabular-nums;font-size:.9rem}
+.jauge .piste{grid-column:2/4;height:8px;background:var(--soft);border-radius:99px;overflow:hidden}
+.jauge .piste i{display:block;height:100%;background:var(--s1);border-radius:99px}
+.jauge .ico{grid-row:span 2;width:44px;height:44px;object-fit:contain;display:grid;place-items:center;font-size:1.7rem}
+.jauge.sans-ico{grid-template-columns:minmax(0,1fr) auto}.jauge.sans-ico .nom{grid-column:1}.jauge.sans-ico .val{grid-column:2}.jauge.sans-ico .piste{grid-column:1/3}
+.taux{display:flex;align-items:center;gap:10px;font-size:.85rem;color:var(--muted);margin-bottom:6px}
+.taux .piste{flex:1;max-width:160px;height:6px;background:var(--soft);border-radius:99px;overflow:hidden}.taux .piste i{display:block;height:100%;background:var(--s1)}
+.comm-outils{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0}
+.comm-outils input{flex:1;min-width:180px}
+.mots{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:8px 18px;margin-bottom:10px}
+@media (max-width:1100px){.qcm{grid-template-columns:minmax(0,1fr) auto}.qcm .spark,.qcm .nums{grid-column:1}.qcm .badge{grid-row:1;grid-column:2}.qcm .tools{grid-column:1/-1}}
+@media (max-width:860px){.dash{grid-template-columns:1fr}}
 #toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,12px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:8px;opacity:0;pointer-events:none;transition:.2s}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 
@@ -193,6 +257,7 @@ label.fichier input{position:absolute;width:1px;height:1px;opacity:0;overflow:hi
       </ul>
     </div>
     <span class="foot">Accès réservé à l'équipe</span>
+    <img class="doodle" src="/bilan/doodles/Reading.svg" alt="">
   </div>
   <div class="panel">
     <div class="card">
@@ -222,13 +287,21 @@ label.fichier input{position:absolute;width:1px;height:1px;opacity:0;overflow:hi
 
     <div id="v-list">
       <div class="kpis">
-        <div class="box kpi"><span class="muted">QCM</span><b id="s-total">0</b></div>
-        <div class="box kpi"><span class="muted">QCM actifs</span><b id="s-actifs">0</b></div>
-        <div class="box kpi"><span class="muted">Réponses reçues</span><b id="s-rep">0</b></div>
+        <div class="box kpi"><span class="muted">Réponses aujourd'hui</span><b id="s-jour">0</b><span class="muted" id="s-jour-d"></span></div>
+        <div class="box kpi"><span class="muted">7 derniers jours</span><b id="s-sem">0</b><span class="delta" id="s-sem-d"></span></div>
+        <div class="box kpi"><span class="muted">Réponses au total</span><b id="s-rep">0</b><span class="muted" id="s-total"></span></div>
+        <div class="box kpi"><span class="muted">QCM actifs</span><b id="s-actifs">0</b><span class="muted" id="s-clo"></span></div>
+      </div>
+      <div class="dash">
+        <div class="box"><div class="rowx entete-g"><h3>Réponses dans le temps, tous les QCM</h3><div class="tools seg periode" role="group" aria-label="Période"><button data-p="7">7 j</button><button data-p="30">30 j</button><button data-p="90">90 j</button><button data-p="tout">Depuis le début</button></div></div>
+          <div class="muted" id="dash-moy"></div>
+          <div class="graphe" style="height:220px"><canvas id="g-dash" role="img" aria-label="Réponses dans le temps"></canvas></div></div>
+        <div class="box" id="echeances"><h3>À surveiller</h3><div id="ech"></div></div>
       </div>
       <div class="bar-top">
         <input type="search" id="search" placeholder="Rechercher un QCM…" aria-label="Rechercher un QCM">
         <div class="tools seg"><button data-f="tous" class="on">Tous</button><button data-f="actif">Actifs</button><button data-f="brouillon">Brouillons</button><button data-f="clos">Clos</button></div>
+        <label class="tri">Trier <select id="tri"><option value="recent">Plus récents</option><option value="activite">Dernière réponse</option><option value="reponses">Plus de réponses</option><option value="nom">Nom</option></select></label>
         <button class="go" id="new">+ Nouveau QCM</button>
       </div>
       <div id="list"></div>
@@ -237,7 +310,7 @@ label.fichier input{position:absolute;width:1px;height:1px;opacity:0;overflow:hi
     <div id="v-new" hidden>
       <div class="box">
         <h3>1. Préparez le fichier</h3>
-        <p class="muted">Remplissez le titre, l'adresse courte et une ligne par question.</p>
+        <p class="muted">Remplissez le titre, l'adresse courte et une ligne par question. Le modèle contient aussi les réglages (facultative, max de réponses, zone libre, date de clôture…) et les profils du bilan.</p>
         <a class="btn" href="/modele-qcm.xlsx" download>Télécharger le modèle Excel</a>
         <h3 style="margin-top:24px">2. Importez-le</h3>
         <label id="drop">Glissez votre fichier .xlsx ici, ou choisissez-le<input type="file" id="file" accept=".xlsx"></label>
@@ -273,18 +346,20 @@ label.fichier input{position:absolute;width:1px;height:1px;opacity:0;overflow:hi
     <div id="v-res" hidden>
       <div class="rowx" style="margin-bottom:14px">
         <div><h2 id="rt"></h2><div class="muted" id="maj" aria-live="polite"></div></div>
-        <div class="tools"><button id="back">← Retour</button><button class="go" id="csv">Télécharger le CSV</button></div>
+        <div class="tools"><button id="back">← Retour</button><button id="res-partager">Partager</button><button id="xlsx">Excel</button><button class="go" id="csv">CSV</button></div>
       </div>
+      <div class="rowx barre-periode"><span class="muted">Période analysée</span><div class="tools seg periode" role="group" aria-label="Période"><button data-p="7">7 j</button><button data-p="30">30 j</button><button data-p="90">90 j</button><button data-p="tout">Depuis le début</button></div></div>
       <div class="kpis">
-        <div class="box kpi"><span class="muted">Réponses au total</span><b id="k1">0</b></div>
+        <div class="box kpi"><span class="muted" id="k1-l">Réponses</span><b id="k1">0</b><span class="muted" id="k1-s"></span></div>
+        <div class="box kpi"><span class="muted">7 derniers jours</span><b id="k4">0</b><span class="delta" id="k4-d"></span></div>
         <div class="box kpi"><span class="muted">Aujourd'hui (heure UTC)</span><b id="k2">0</b></div>
-        <div class="box kpi"><span class="muted">Dernière réponse</span><b id="k3">-</b></div>
+        <div class="box kpi"><span class="muted">Dernière réponse</span><b id="k3">-</b><span class="muted" id="k5"></span></div>
       </div>
-      <div class="box" style="margin-bottom:14px">
-        <h3>Réponses par jour, 14 derniers jours</h3>
-        <div class="days" id="days" role="img" aria-label="Réponses par jour"></div>
-        <div class="rowx muted"><span id="d0"></span><span id="d1"></span></div>
+      <div class="dash">
+        <div class="box"><h3 id="g-jours-t">Réponses dans le temps</h3><div class="muted" id="res-moy"></div><div class="graphe" style="height:200px"><canvas id="g-jours" role="img" aria-label="Réponses dans le temps"></canvas></div></div>
+        <div class="box"><h3>Heures de réponse</h3><div class="muted">heure de Madagascar</div><div class="graphe" style="height:180px"><canvas id="g-heures" role="img" aria-label="Réponses selon l'heure de la journée"></canvas></div></div>
       </div>
+      <div id="res-plus" class="grid"></div>
       <div class="grid" id="qs"></div>
     </div>
   </main>
@@ -347,48 +422,219 @@ function toast(msg){ const t = $("toast"); t.textContent = msg; t.classList.add(
 function vide(titre, texte){ const v = el("div", "empty"); v.append(el("b", "", titre), el("span", "muted", texte)); return v; }
 const jour = s => new Date(s + "T00:00:00Z").toLocaleDateString("fr-FR", {day: "numeric", month: "short", timeZone: "UTC"});
 
-function render(d){
-  $("k1").textContent = d.total;
-  $("k2").textContent = d.aujourdhui;
-  $("k3").textContent = ago(d.derniere);
-  const max = Math.max(1, ...d.parJour.map(x => x.n));
-  const days = $("days"); days.textContent = "";
-  d.parJour.forEach(x => {
-    const col = el("div", "col"), b = el("i"); b.style.height = (x.n / max * 100) + "%";
-    col.title = x.jour + " : " + x.n;
-    col.append(el("span", "", x.n || ""), b); days.append(col);
+// ===== Graphiques (Chart.js, servi par le site public sous /bilan/) =====
+// Couleurs : bleu (--s1) pour une série, ambre (--s2) pour mettre en évidence ; validées pour le daltonisme, en clair et en sombre.
+const libs = {};
+function charger(src){
+  return libs[src] || (libs[src] = new Promise((ok, ko) => { const x = document.createElement("script"); x.src = src; x.onload = ok; x.onerror = () => { delete libs[src]; ko(); }; document.head.append(x); }));
+}
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const graphes = new Map(); // un graphique par canvas : détruit avant d'être redessiné
+const sansAnim = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const pct = (n, t) => t ? Math.round(n / t * 100) : 0;
+const fr = n => n.toLocaleString("fr-FR");
+// Étiquettes posées au bout des barres (« 12 · 40 % ») : la valeur se lit sans survoler.
+const etiquettes = {id: "etiquettes", afterDatasetsDraw(c){
+  const o = c.options.plugins.etiquettes; if (!o || !o.textes) return;
+  const ctx = c.ctx, meta = c.getDatasetMeta(0), hor = c.options.indexAxis === "y";
+  ctx.save(); ctx.font = "600 12px Inter, system-ui, sans-serif"; ctx.fillStyle = css("--ink");
+  meta.data.forEach((bar, i) => {
+    const t = o.textes[i]; if (!t) return;
+    if (hor){ ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText(t, bar.x + 6, bar.y); }
+    else { ctx.textAlign = "center"; ctx.textBaseline = "bottom"; ctx.fillText(t, bar.x, bar.y - 4); }
   });
-  $("d0").textContent = jour(d.parJour[0].jour);
-  $("d1").textContent = jour(d.parJour[d.parJour.length - 1].jour);
+  ctx.restore();
+}};
+async function graphe(id, config){
+  await charger("/bilan/chart.umd.min.js");
+  const cv = typeof id === "string" ? $(id) : id; if (!cv) return;
+  if (graphes.has(cv)) graphes.get(cv).destroy();
+  Chart.defaults.font.family = "Inter, system-ui, sans-serif"; Chart.defaults.color = css("--muted");
+  config.options = Object.assign({maintainAspectRatio: false, animation: sansAnim() ? false : {duration: 500}}, config.options || {});
+  config.plugins = [etiquettes];
+  graphes.set(cv, new Chart(cv, config));
+}
+const axeDiscret = () => ({grid: {color: css("--grille")}, border: {display: false}, ticks: {precision: 0}});
+// Courbe des réponses dans le temps (une seule série : pas de légende). Les points sont par jour, par semaine ou par mois.
+const UNITES = {jour: "par jour", semaine: "par semaine", mois: "par mois"};
+function courbeTemps(id, temps){
+  const f = (t, o) => new Date(t).toLocaleDateString("fr-FR", {timeZone: "UTC", ...o});
+  const lib = t => temps.pas === "mois" ? f(t, {month: "short", year: "numeric"}) : temps.pas === "semaine" ? "sem. du " + f(t, {day: "numeric", month: "short"}) : f(t, {day: "numeric", month: "short"});
+  const jours = temps.points.map(p => lib(p.debut)), valeurs = temps.points.map(p => p.n);
+  return graphe(id, {type: temps.points.length < 3 ? "bar" : "line",
+    data: {labels: jours, datasets: [{data: valeurs, borderColor: css("--s1"), backgroundColor: temps.points.length < 3 ? css("--s1") : css("--s1") + "22", fill: true, tension: .3, borderWidth: 2, pointRadius: 0, pointHoverRadius: 5, pointHitRadius: 12, borderRadius: 4, maxBarThickness: 48}]},
+    options: {interaction: {mode: "index", intersect: false}, plugins: {legend: {display: false}, tooltip: {callbacks: {label: c => " " + fr(c.raw) + " réponse" + (c.raw > 1 ? "s" : "")}}},
+      scales: {x: {grid: {display: false}, ticks: {maxTicksLimit: 8, autoSkip: true}}, y: {...axeDiscret(), beginAtZero: true}}}});
+}
+// Barres : horizontales (choix, classées) ou verticales (échelle dans son ordre). « mise » = index à mettre en ambre.
+function barres(cv, labels, valeurs, textes, {horizontal = true, mise = -1, max = null, unite = "", espaces = false} = {}){
+  const infos = textes || valeurs.map(String);
+  const couleurs = valeurs.map((_, i) => i === mise ? css("--s2") : css("--s1"));
+  return graphe(cv, {type: "bar",
+    data: {labels, datasets: [{data: valeurs, backgroundColor: couleurs, borderRadius: 4, borderSkipped: false, maxBarThickness: horizontal ? 26 : 48, categoryPercentage: .8, barPercentage: .9}]},
+    options: {indexAxis: horizontal ? "y" : "x", layout: {padding: horizontal ? {right: 74} : {top: 22}},
+      plugins: {legend: {display: false}, etiquettes: {textes}, tooltip: {callbacks: {label: c => " " + infos[c.dataIndex] + unite}}},
+      scales: horizontal
+        ? {x: {display: false, beginAtZero: true, max: max ?? undefined}, y: {grid: {display: false}, border: {display: false}, ticks: {color: css("--ink"), autoSkip: false, callback(v){ const t = this.getLabelForValue(v); return t.length > 28 ? t.slice(0, 27) + "…" : t; }}}}
+        : {x: {grid: {display: false}, border: {display: false}, ticks: {color: css("--ink"), autoSkip: espaces, maxTicksLimit: espaces ? 8 : undefined, maxRotation: 0, callback(v){ return deuxLignes(this.getLabelForValue(v), 12); }}}, y: {display: false, beginAtZero: true, max: max ?? undefined}}}});
+}
+// Coupe une étiquette trop longue en deux lignes, au mot le plus proche du milieu.
+function deuxLignes(t, n){
+  if (t.length <= n) return t;
+  const m = t.split(" "); if (m.length < 2) return t;
+  let best = 1, ecart = Infinity;
+  for (let k = 1; k < m.length; k++){ const g = m.slice(0, k).join(" ").length, e = Math.abs(g - t.length / 2); if (e < ecart){ ecart = e; best = k; } }
+  return [m.slice(0, best).join(" "), m.slice(best).join(" ")];
+}
+function tableau(lignes, entetes){
+  const d = el("details"), t = el("table"), th = el("tr");
+  d.append(el("summary", "", "Voir le tableau"));
+  entetes.forEach((h, i) => th.append(el("th", i ? "n" : "", h))); t.append(th);
+  lignes.forEach(l => { const tr = el("tr"); l.forEach((v, i) => tr.append(el("td", i ? "n" : "", String(v)))); t.append(tr); });
+  d.append(t); return d;
+}
+function jauge(nom, n, total, ico){
+  const j = el("div", "jauge" + (ico ? "" : " sans-ico")), piste = el("div", "piste"), i = el("i");
+  i.style.width = pct(n, total) + "%"; piste.append(i);
+  if (ico){ ico.classList.add("ico"); j.append(ico); }
+  j.append(el("span", "nom", nom), el("span", "val", fr(n) + " · " + pct(n, total) + " %"), piste);
+  j.setAttribute("aria-label", nom + " : " + n + ", " + pct(n, total) + " %");
+  return j;
+}
+const TYPES = {unique: "Choix unique", ordonne: "Échelle", accord: "Échelle d'accord", ouinon: "Oui / non", multiple: "Plusieurs réponses"};
 
-  const qs = $("qs"); qs.textContent = "";
-  if (!d.questions.length){ qs.append(vide("Aucune réponse reçue pour l'instant.", "Partagez le lien du QCM : les résultats apparaîtront ici.")); return; }
-  if (d.commentaires && d.commentaires.length){
-    const box = el("div", "box comm");
-    box.append(el("h3", "", "Zone libre"), el("div", "muted", d.nbCommentaires + " message" + (d.nbCommentaires > 1 ? "s" : "") + (d.nbCommentaires > d.commentaires.length ? " (les " + d.commentaires.length + " plus récents ci-dessous, tous dans le CSV)" : "")));
-    const ul = el("ul", "autres");
-    d.commentaires.forEach(c => { const li = el("li", "", c.texte); li.title = new Date(c.created_at).toLocaleString("fr-FR"); ul.append(li); });
-    box.append(ul); qs.append(box);
+// ----- Une carte par question, avec le graphique qui convient à son type -----
+function carteQuestion(q, i){
+  const box = el("div", "box qcard"), sous = el("div", "sous");
+  box.append(el("span", "type", TYPES[q.type] || ""), el("h3", "", q.question));
+  sous.append(el("span", "muted", fr(q.repondants) + " répondant" + (q.repondants > 1 ? "s" : "")));
+  if (q.type === "multiple") sous.append(el("span", "muted", "plusieurs réponses possibles : le total dépasse 100 %"));
+  box.append(sous);
+  if (q.facultative && q.total){
+    const t = el("div", "taux"), p = el("div", "piste"), b = el("i"); b.style.width = pct(q.repondants, q.total) + "%"; p.append(b);
+    t.append(el("span", "", "Question facultative · taux de réponse"), p, el("b", "", pct(q.repondants, q.total) + " %")); box.append(t);
   }
-  d.questions.forEach(q => {
-    const box = el("div", "box");
-    box.append(el("h3", "", q.question));
-    box.append(el("div", "muted", q.repondants + " répondant" + (q.repondants > 1 ? "s" : "")));
-    Object.entries(q.choix).sort((a, b) => b[1] - a[1]).forEach(([c, n]) => {
-      const pct = q.repondants ? Math.round(n / q.repondants * 100) : 0;
-      const row = el("div", "bar");
-      const l = el("div", "l"); l.append(el("span", "", c), el("span", "", n + " (" + pct + " %)"));
-      const t = el("div", "t"), i = el("i"); i.style.width = pct + "%"; t.append(i);
-      row.append(l, t); box.append(row);
+  const nom = c => c === "Autre" && q.autreLibelle ? q.autreLibelle : c;
+  const entrees = q.ordre.map(c => [nom(c), q.choix[c] || 0]);
+  const base = q.repondants;
+  if (!base){ box.append(el("p", "muted", "Pas encore de réponse à cette question.")); return box; }
+
+  if (q.type === "ouinon"){
+    const bar = el("div", "segbar"), leg = el("div", "legende"), cols = [css("--s1"), css("--s2")];
+    entrees.forEach(([c, n], k) => {
+      const b = el("div", "", pct(n, base) >= 12 ? pct(n, base) + " %" : ""); b.style.flex = String(Math.max(n, 0.0001)); b.style.background = cols[k % 2];
+      b.title = c + " : " + n; bar.append(b);
+      const l = el("span"), sw = el("i"); sw.style.background = cols[k % 2]; l.append(sw, document.createTextNode(c + " · " + fr(n) + " (" + pct(n, base) + " %)")); leg.append(l);
     });
-    if (q.autres.length){
-      box.append(el("div", "muted", "Réponses « Autre » récentes :"));
-      const ul = el("ul", "autres"); q.autres.slice(0, 8).forEach(a => ul.append(el("li", "", a))); box.append(ul);
-    }
-    qs.append(box);
-  });
+    box.append(bar, leg);
+  } else if (q.type === "accord"){
+    // Barre divergente : défavorables à gauche du centre, favorables à droite, le neutre à cheval.
+    const pol = q.polarite, total = entrees.reduce((n, e) => n + e[1], 0);
+    const teinte = v => v <= -2 ? css("--s2") : v === -1 ? css("--s2-clair") : v === 0 ? css("--neutre") : v === 1 ? css("--s1-clair") : css("--s1");
+    const part = k => entrees[k][1] / total * 100;
+    const gauche = pol.reduce((n, v, k) => n + (v < 0 ? part(k) : v === 0 ? part(k) / 2 : 0), 0);
+    const droite = pol.reduce((n, v, k) => n + (v > 0 ? part(k) : v === 0 ? part(k) / 2 : 0), 0);
+    const echelle = 50 / Math.max(gauche, droite, 1);
+    const row = el("div", "div-row"); row.setAttribute("role", "img");
+    row.setAttribute("aria-label", entrees.map(([c, n]) => c + " " + pct(n, total) + " %").join(", "));
+    const ordre = pol.map((v, k) => [v, k]).sort((a, b) => a[0] - b[0]);
+    let x = 50 - gauche * echelle;
+    ordre.forEach(([v, k]) => {
+      const w = part(k) * echelle; if (w <= 0) return;
+      const b = el("div", "bloc", w > 7 ? Math.round(part(k)) + " %" : ""); b.style.left = x + "%"; b.style.width = "calc(" + w + "% - 2px)"; b.style.background = teinte(v);
+      if (v === 0 || v === 1) b.style.color = css("--ink");
+      b.title = entrees[k][0] + " : " + entrees[k][1]; row.append(b); x += w;
+    });
+    row.append(el("div", "centre"));
+    const leg = el("div", "legende");
+    ordre.forEach(([v, k]) => { const l = el("span"), sw = el("i"); sw.style.background = teinte(v); l.append(sw, document.createTextNode(entrees[k][0])); leg.append(l); });
+    const defav = pol.reduce((n, v, k) => n + (v < 0 ? entrees[k][1] : 0), 0), fav = pol.reduce((n, v, k) => n + (v > 0 ? entrees[k][1] : 0), 0);
+    const avis = el("div", "bilan-avis"); avis.append(el("span", "", "Défavorables : " + pct(defav, total) + " %"), el("span", "", "Favorables : " + pct(fav, total) + " %"));
+    box.append(avis, row, leg);
+  } else {
+    // Choix unique : barres classées (la plus forte en ambre) ; échelle : colonnes dans l'ordre ; plusieurs réponses : % des répondants.
+    const ordonne = q.type === "ordonne";
+    const liste = ordonne ? entrees : [...entrees].sort((a, b) => b[1] - a[1]);
+    const textes = liste.map(([, n]) => fr(n) + " · " + pct(n, base) + " %");
+    const g = el("div", "graphe"), cv = el("canvas");
+    g.style.height = ordonne ? "220px" : Math.max(90, liste.length * 34 + 16) + "px";
+    cv.setAttribute("role", "img"); cv.setAttribute("aria-label", liste.map(([c, n]) => c + " : " + n).join(", "));
+    g.append(cv); box.append(g);
+    const top = q.type === "unique" && liste.length > 1 && liste[0][1] > liste[1][1] ? 0 : -1;
+    barres(cv, liste.map(e => e[0]), liste.map(e => e[1]), textes, {horizontal: !ordonne, mise: top, max: Math.max(...liste.map(e => e[1])) * (ordonne ? 1.15 : 1)});
+  }
+  if (q.autres.length){
+    box.append(el("div", "muted", "Réponses « " + (q.autreLibelle || "Autre") + " » récentes :"));
+    const ul = el("ul", "autres"); q.autres.slice(0, 8).forEach(a => ul.append(el("li", "", a))); box.append(ul);
+  }
+  box.append(tableau(entrees.map(([c, n]) => [c, fr(n), pct(n, base) + " %"]), ["Choix", "Réponses", "% des répondants"]));
+  return box;
 }
 
+// Profils obtenus par les répondants (même calcul que le bilan de la page publique).
+function carteProfils(p){
+  const box = el("div", "box qcard"), total = p.liste.reduce((n, x) => n + x.n, 0);
+  box.append(el("span", "type", "Bilan"), el("h3", "", "Profils obtenus"), el("div", "muted", fr(total) + " répondant" + (total > 1 ? "s" : "") + " avec un profil" + (p.sans ? " · " + fr(p.sans) + " sans profil" : "")));
+  const j = el("div", "jauges"); j.style.marginTop = "10px";
+  [...p.liste].sort((a, b) => b.n - a.n).forEach(x => j.append(jauge(x.nom, x.n, total, visuelProfil(x))));
+  box.append(j, tableau(p.liste.map(x => [x.nom, fr(x.n), pct(x.n, total) + " %"]), ["Profil", "Répondants", "%"]));
+  return box;
+}
+// Zone libre : mots les plus fréquents, puis les messages, avec une recherche.
+function carteZoneLibre(d){
+  const box = el("div", "box qcard comm");
+  box.append(el("span", "type", "Zone libre"), el("h3", "", "Ce que les gens ont écrit"), el("div", "muted", fr(d.nbCommentaires) + " message" + (d.nbCommentaires > 1 ? "s" : "")));
+  if (d.mots && d.mots.length){
+    box.append(el("b", "", "Mots qui reviennent le plus"));
+    const m = el("div", "mots"), maxi = d.mots[0].n;
+    d.mots.slice(0, 10).forEach(x => { const j = jauge(x.mot, x.n, d.nbCommentaires); j.querySelector(".piste i").style.width = (x.n / maxi * 100) + "%"; j.querySelector(".val").textContent = x.n + " message" + (x.n > 1 ? "s" : ""); m.append(j); });
+    box.append(m);
+  }
+  const outils = el("div", "comm-outils"), rech = document.createElement("input");
+  rech.type = "search"; rech.placeholder = "Rechercher dans les messages…"; rech.setAttribute("aria-label", "Rechercher dans les messages"); rech.value = rechercheComm;
+  const compte = el("span", "muted");
+  const ul = el("ul", "autres");
+  const filtrer = () => {
+    rechercheComm = rech.value; const m = rech.value.trim().toLowerCase(); ul.textContent = "";
+    const vus = d.commentaires.filter(c => !m || c.texte.toLowerCase().includes(m));
+    vus.forEach(c => { const li = el("li", "", c.texte); li.title = new Date(c.created_at).toLocaleString("fr-FR"); ul.append(li); });
+    compte.textContent = m ? vus.length + " trouvé" + (vus.length > 1 ? "s" : "") : (d.nbCommentaires > d.commentaires.length ? "les " + d.commentaires.length + " plus récents (tous dans le CSV)" : "");
+  };
+  rech.addEventListener("input", filtrer); outils.append(rech, compte); box.append(outils, ul); filtrer();
+  return box;
+}
+let rechercheComm = "", dernierRendu = "";
+function render(d){
+  // Rafraîchi toutes les 10 secondes : on ne redessine que si les chiffres ont changé.
+  const cle = JSON.stringify({...d, genere: 0}); if (cle === dernierRendu) return; dernierRendu = cle;
+  const nomP = NOMS_PERIODE[d.periode] || "";
+  $("k1-l").textContent = d.periode === "tout" ? "Réponses au total" : "Réponses, " + nomP;
+  $("k1").textContent = fr(d.total); $("k1-s").textContent = d.periode === "tout" ? "" : "sur " + fr(d.totalGeneral) + " au total";
+  $("k2").textContent = fr(d.aujourdhui); $("k3").textContent = ago(d.derniere); $("k4").textContent = fr(d.semaine);
+  // Sondages refaits par des appareils qui avaient déjà répondu : non comptés dans les résultats.
+  const rf = d.refaits || {fois: 0, appareils: 0};
+  $("k5").textContent = rf.fois ? "Refait " + fr(rf.fois) + " fois par " + fr(rf.appareils) + " appareil" + (rf.appareils > 1 ? "s" : "") + " (non compté)" : "";
+  $("k5").title = "Personnes qui avaient déjà répondu et ont refait le sondage : leurs nouvelles réponses ne sont pas comptées.";
+  delta($("k4-d"), d.semaine, d.semainePrec);
+  $("g-jours-t").textContent = "Réponses " + UNITES[d.temps.pas] + ", " + nomP;
+  $("res-moy").textContent = "Moyenne : " + d.temps.moyenneJour.toLocaleString("fr-FR") + " réponse" + (d.temps.moyenneJour >= 2 ? "s" : "") + " par jour";
+  courbeTemps("g-jours", d.temps);
+  barres("g-heures", d.parHeure.map((_, h) => h + " h"), d.parHeure, null, {horizontal: false, max: Math.max(1, ...d.parHeure) * 1.1, unite: " réponse(s)", espaces: true});
+  const plus = $("res-plus"); plus.textContent = "";
+  if (d.profils) plus.append(carteProfils(d.profils));
+  if (d.nbCommentaires) plus.append(carteZoneLibre(d));
+  const qs = $("qs"); qs.textContent = ""; qs.style.marginTop = plus.children.length ? "14px" : "0";
+  if (!d.total){ qs.append(vide("Aucune réponse reçue pour l'instant.", "Partagez le lien du QCM : les résultats apparaîtront ici.")); return; }
+  d.questions.forEach((q, i) => qs.append(carteQuestion(q, i)));
+}
+function delta(e, n, avant){
+  e.className = "delta"; e.textContent = "";
+  if (!avant && !n) return;
+  if (!avant){ e.textContent = "nouveau cette semaine"; e.classList.add("haut"); return; }
+  const v = Math.round((n - avant) / avant * 100);
+  e.textContent = (v > 0 ? "▲ +" : v < 0 ? "▼ " : "= ") + v + " % par rapport aux 7 jours d'avant";
+  if (v) e.classList.add(v > 0 ? "haut" : "bas");
+}
 
 async function call(path, opt = {}){
   const r = await fetch(path, {cache: "no-store", ...opt, headers: {"content-type": "application/json"}});
@@ -422,45 +668,141 @@ async function init(){
   if (slug) openEdit(slug, Number(p.get("q") ?? -1));
 }
 
-let items = [], filtre = "tous";
+let items = [], filtre = "tous", resQcm = null;
 const STATUTS = {actif: "Actif", brouillon: "Brouillon", clos: "Clos"};
 
 async function loadList(){
   view("list");
   items = await (await call("/api/qcm")).json();
-  $("s-total").textContent = items.length;
+  const jour = items.reduce((n, q) => n + (q.courbe ? q.courbe[29] : 0), 0);
+  const semaine = items.reduce((n, q) => n + (q.courbe ? q.courbe.slice(23).reduce((a, b) => a + b, 0) : 0), 0); // 7 derniers jours, jour en cours compris
+  const avant = items.reduce((n, q) => n + (q.courbe ? q.courbe.slice(16, 23).reduce((a, b) => a + b, 0) : 0), 0);
+  $("s-jour").textContent = fr(jour); $("s-jour-d").textContent = "jour en cours (UTC)";
+  $("s-sem").textContent = fr(semaine); delta($("s-sem-d"), semaine, avant);
+  $("s-rep").textContent = fr(items.reduce((n, q) => n + q.nb_reponses, 0)); $("s-total").textContent = items.length + " QCM en tout";
   $("s-actifs").textContent = items.filter(q => q.statut === "actif").length;
-  $("s-rep").textContent = items.reduce((n, q) => n + q.nb_reponses, 0);
+  $("s-clo").textContent = items.filter(q => q.statut === "brouillon").length + " brouillon(s)";
+  activiteDash();
+  drawEcheances();
   drawList();
 }
+// ----- Période d'analyse : 7, 30, 90 jours ou depuis le début (retenue sur cet appareil) -----
+const NOMS_PERIODE = {"7": "7 derniers jours", "30": "30 derniers jours", "90": "90 derniers jours", tout: "depuis le début"};
+let periode = (() => { try{ const v = localStorage.getItem("qcm_periode"); return v in NOMS_PERIODE ? v : "tout"; }catch(e){ return "tout"; } })();
+function majBoutonsPeriode(){ document.querySelectorAll(".periode [data-p]").forEach(b => { b.classList.toggle("on", b.dataset.p === periode); b.setAttribute("aria-pressed", String(b.dataset.p === periode)); }); }
+document.querySelectorAll(".periode [data-p]").forEach(b => b.addEventListener("click", () => {
+  periode = b.dataset.p; try{ localStorage.setItem("qcm_periode", periode); }catch(e){}
+  majBoutonsPeriode();
+  if (!$("v-res").hidden){ dernierRendu = ""; loadRes(); } else activiteDash();
+}));
+majBoutonsPeriode();
+async function activiteDash(){
+  try{
+    const a = await (await call("/api/activite?periode=" + periode)).json();
+    $("dash-moy").textContent = fr(a.total) + " réponse" + (a.total > 1 ? "s" : "") + " " + NOMS_PERIODE[a.periode] + " · moyenne " + a.moyenneJour.toLocaleString("fr-FR") + " par jour · points " + UNITES[a.pas];
+    courbeTemps("g-dash", a);
+  }catch(e){}
+}
+// « À surveiller » : clôtures proches, QCM actifs sans réponse depuis 3 jours, brouillons prêts à activer.
+function drawEcheances(){
+  const box = $("ech"); box.textContent = ""; const now = Date.now(), J = 86400000;
+  const lignes = [];
+  items.filter(q => q.statut === "actif" && q.cloture && q.cloture > now).sort((a, b) => a.cloture - b.cloture).slice(0, 3)
+    .forEach(q => lignes.push([q.titre, "Clôture " + new Date(q.cloture).toLocaleString("fr-FR", {weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"})]));
+  items.filter(q => q.statut === "actif" && (!q.derniere || now - q.derniere > 3 * J)).slice(0, 3)
+    .forEach(q => lignes.push([q.titre, q.derniere ? "Aucune réponse depuis " + ago(q.derniere).replace("il y a ", "") : "Actif, encore aucune réponse : partagez-le"]));
+  items.filter(q => q.statut === "brouillon").slice(0, 2).forEach(q => lignes.push([q.titre, "Brouillon : à tester puis activer"]));
+  if (!lignes.length){ box.append(el("p", "muted", "Rien à signaler.")); return; }
+  lignes.slice(0, 6).forEach(([t, x]) => { const it = el("div", "it"); it.append(el("b", "", t), el("span", "muted", x)); box.append(it); });
+}
+// Petite courbe des 14 derniers jours (dessin simple, sans bibliothèque).
+function sparkline(v){
+  const w = 120, h = 30, max = Math.max(1, ...v), pas = w / (v.length - 1);
+  const pts = v.map((n, k) => [k * pas, h - 3 - n / max * (h - 6)]);
+  const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 " + w + " " + h); svg.setAttribute("aria-hidden", "true");
+  const aire = document.createElementNS(ns, "path"), ligne = document.createElementNS(ns, "path");
+  const d = pts.map((p, k) => (k ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ");
+  aire.setAttribute("d", d + " L" + w + " " + h + " L0 " + h + " Z"); aire.setAttribute("fill", css("--s1") + "22");
+  ligne.setAttribute("d", d); ligne.setAttribute("fill", "none"); ligne.setAttribute("stroke", css("--s1")); ligne.setAttribute("stroke-width", "2"); ligne.setAttribute("stroke-linejoin", "round");
+  svg.append(aire, ligne); return svg;
+}
+const TRIS = {
+  recent: (a, b) => b.created_at - a.created_at,
+  activite: (a, b) => (b.derniere || 0) - (a.derniere || 0),
+  reponses: (a, b) => b.nb_reponses - a.nb_reponses,
+  nom: (a, b) => a.titre.localeCompare(b.titre, "fr"),
+};
 function drawList(){
   const box = $("list"); box.textContent = "";
   const mot = $("search").value.trim().toLowerCase();
-  const vus = items.filter(q => (filtre === "tous" || q.statut === filtre) && (q.titre + " " + q.slug).toLowerCase().includes(mot));
+  const vus = items.filter(q => (filtre === "tous" || q.statut === filtre) && (q.titre + " " + q.slug).toLowerCase().includes(mot)).sort(TRIS[$("tri").value] || TRIS.recent);
   if (!vus.length){
     box.append(items.length ? vide("Aucun résultat", "Modifiez la recherche ou le filtre.") : vide("Aucun QCM pour l'instant", "Cliquez sur « Nouveau QCM » pour importer votre premier fichier Excel."));
     return;
   }
   vus.forEach(q => {
-    const row = el("div", "qcm"), info = el("div", "info");
-    info.append(el("b", "", q.titre), el("span", "muted", "/q/" + q.slug + " · " + new Date(q.created_at).toLocaleDateString("fr-FR")));
+    const row = el("div", "qcm"), info = el("div", "info"), meta = el("div", "meta muted");
+    info.append(el("b", "titre-qcm", q.titre));
+    meta.append(el("span", "", "/q/" + q.slug), el("span", "", "créé le " + new Date(q.created_at).toLocaleDateString("fr-FR")));
+    if (q.cloture && q.statut === "actif") meta.append(el("span", "clot", "clôture le " + new Date(q.cloture).toLocaleDateString("fr-FR", {day: "numeric", month: "short"})));
+    info.append(meta);
+    const sp = el("div", "spark"); sp.append(sparkline((q.courbe || Array(30).fill(0)).slice(16)), el("span", "", fr(q.semaine || 0) + " sur 7 jours"));
+    sp.title = "Réponses par jour, 14 derniers jours";
     const nums = el("div", "nums muted");
-    nums.append(el("span", "", q.nb_questions + " question" + (q.nb_questions > 1 ? "s" : "")), el("span", "", q.nb_reponses + " réponse" + (q.nb_reponses > 1 ? "s" : "")));
+    nums.append(el("span", "", fr(q.nb_reponses) + " réponse" + (q.nb_reponses > 1 ? "s" : "") + " · " + q.nb_questions + " question" + (q.nb_questions > 1 ? "s" : "")),
+      el("span", "", q.derniere ? "dernière " + ago(q.derniere) : "aucune réponse"));
+    if (q.refaits) nums.append(el("span", "", "refait " + fr(q.refaits) + " fois (non compté)"));
     const acts = el("div", "tools");
-    const add = (txt, fn, cls) => { const x = el("button", "small " + (cls || ""), txt); x.addEventListener("click", fn); acts.append(x); };
-    if (q.statut === "brouillon"){
-      add("Tester", () => openTest(q.slug));
-      if (!q.nb_reponses) add("Modifier", () => openEdit(q.slug));
-    }
-    add("Résultats", () => openRes(q));
+    const add = (txt, fn, cls) => { const x = el("button", "small " + (cls || ""), txt); x.addEventListener("click", fn); acts.append(x); return x; };
+    if (q.statut === "brouillon") add(q.nb_reponses ? "Tester" : "Modifier", () => q.nb_reponses ? openTest(q.slug) : openEdit(q.slug), "go");
+    else add("Résultats", () => openRes(q), "go");
     add("Partager", () => ouvrirPartage(q));
-    if (q.statut !== "actif") add("Activer", () => setStatut(q.slug, "actif"), "go");
-    else add("Clôturer", () => setStatut(q.slug, "clos"));
-    if (!q.nb_reponses) add("Supprimer", async () => { if (confirm("Supprimer « " + q.titre + " » ?")){ const r = await call("/api/qcm/" + q.slug, {method: "DELETE"}); toast(r.ok ? "QCM supprimé" : "Suppression impossible"); loadList(); } }, "danger");
-    row.append(info, el("span", "badge " + q.statut, STATUTS[q.statut] || q.statut), nums, acts);
+    const plus = add("⋯", e => ouvrirMenu(e.currentTarget, q), "plus");
+    plus.setAttribute("aria-label", "Autres actions pour " + q.titre); plus.setAttribute("aria-haspopup", "menu"); plus.title = "Autres actions";
+    row.append(info, el("span", "badge " + q.statut, STATUTS[q.statut] || q.statut), sp, nums, acts);
     box.append(row);
   });
 }
+// Menu « ⋯ » : les actions moins fréquentes.
+function ouvrirMenu(bouton, q){
+  fermerMenu();
+  const m = el("div"); m.id = "menu-qcm"; m.setAttribute("role", "menu");
+  const item = (txt, fn, cls) => { const b = el("button", cls || "", txt); b.setAttribute("role", "menuitem"); b.addEventListener("click", () => { fermerMenu(); fn(); }); m.append(b); return b; };
+  if (q.statut !== "brouillon") item("Voir les résultats", () => openRes(q)); else if (q.nb_reponses) item("Résultats", () => openRes(q));
+  if (q.statut === "brouillon"){ item("Tester", () => openTest(q.slug)); if (!q.nb_reponses) item("Modifier", () => openEdit(q.slug)); }
+  item("Dupliquer", () => dupliquer(q));
+  item("Affiche A4", () => window.open("/affiche.html?qcm=" + encodeURIComponent(q.slug), "_blank", "noopener"));
+  m.append(el("hr"));
+  if (q.statut !== "actif") item("Activer", () => setStatut(q.slug, "actif")); else item("Clôturer", () => setStatut(q.slug, "clos"));
+  if (!q.nb_reponses) item("Supprimer", async () => { if (confirm("Supprimer « " + q.titre + " » ?")){ const r = await call("/api/qcm/" + q.slug, {method: "DELETE"}); toast(r.ok ? "QCM supprimé" : "Suppression impossible"); loadList(); } }, "danger");
+  document.body.append(m);
+  const r = bouton.getBoundingClientRect(), mw = m.offsetWidth, mh = m.offsetHeight;
+  m.style.left = Math.max(8, Math.min(r.right - mw, innerWidth - mw - 8)) + "px";
+  m.style.top = (r.bottom + 6 + mh > innerHeight ? Math.max(8, r.top - mh - 6) : r.bottom + 6) + "px";
+  m.querySelector("button")?.focus();
+  menuOuvert = {m, bouton};
+}
+let menuOuvert = null;
+function fermerMenu(){ if (menuOuvert){ menuOuvert.m.remove(); menuOuvert = null; } }
+document.addEventListener("click", e => { if (menuOuvert && !menuOuvert.m.contains(e.target) && !menuOuvert.bouton.contains(e.target)) fermerMenu(); });
+document.addEventListener("keydown", e => {
+  if (!menuOuvert) return;
+  const bs = [...menuOuvert.m.querySelectorAll("button")], i = bs.indexOf(document.activeElement);
+  if (e.key === "Escape"){ const b = menuOuvert.bouton; fermerMenu(); b.focus(); }
+  else if (e.key === "ArrowDown"){ e.preventDefault(); bs[(i + 1) % bs.length].focus(); }
+  else if (e.key === "ArrowUp"){ e.preventDefault(); bs[(i - 1 + bs.length) % bs.length].focus(); }
+});
+addEventListener("scroll", fermerMenu, true); addEventListener("resize", fermerMenu);
+async function dupliquer(q){
+  const r = await call("/api/qcm/" + q.slug + "/dupliquer", {method: "POST"});
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok){ toast("Copie impossible"); return; }
+  toast("Copie créée en brouillon : " + d.titre);
+  await loadList();
+  if (confirm("La copie « " + d.titre + " » est prête. L'ouvrir pour la modifier ?")) openEdit(d.slug);
+}
+
 // Menu « Partager » d'un QCM : lien, affiche A4 à voir ou à télécharger.
 function ouvrirPartage(q){
   const d = $("partage"), lien = me.publicUrl + "/q/" + q.slug;
@@ -484,19 +826,20 @@ async function setStatut(slug, statut){
   toast(r.ok ? (statut === "actif" ? "QCM activé" : "QCM clôturé") : "Action impossible"); loadList();
 }
 $("search").addEventListener("input", drawList);
+$("tri").addEventListener("change", drawList);
 document.querySelectorAll("[data-f]").forEach(b => b.addEventListener("click", () => {
   filtre = b.dataset.f; document.querySelectorAll("[data-f]").forEach(x => x.classList.toggle("on", x === b)); drawList();
 }));
 
 async function loadRes(){
   try{
-    const r = await call("/api/qcm/" + current + "/stats"); if (!r.ok) throw new Error();
+    const r = await call("/api/qcm/" + current + "/stats?periode=" + periode); if (!r.ok) throw new Error();
     render(await r.json());
     $("maj").textContent = "Mise à jour automatique toutes les 10 secondes";
   }catch(e){ $("maj").textContent = "Connexion perdue, nouvel essai dans quelques secondes…"; }
 }
 function openRes(q){
-  current = q.slug; $("rt").textContent = q.titre; view("res"); loadRes();
+  current = q.slug; resQcm = q; dernierRendu = ""; rechercheComm = ""; $("rt").textContent = q.titre; view("res"); loadRes();
   timer = setInterval(() => { if (!document.hidden) loadRes(); }, 10000);
 }
 
@@ -735,7 +1078,11 @@ async function demanderIA(mode){
     if (mode === "tout") b.profils = d.profils.map(p => ({emoji: p.emoji, nom: p.nom, texte: p.texte, illustration: Number.isInteger(p.illustration) ? p.illustration : null}));
     edit.questions.forEach((q, i) => { q.liens = lignes(q.options).map((_, k) => d.points[i]?.[k] ?? -1); });
     const sauts = (d.essais || []).map(e => nomModele(e.modele) + " " + (RAISONS[e.etat] || e.etat));
-    messageIA("Proposition de " + nomModele(d.modele) + (sauts.length ? " (bascule : " + sauts.join(", ") + ")" : "") + ". Relisez et corrigez avant d'enregistrer.");
+    const nbIllus = mode === "tout" ? b.profils.filter(p => Number.isInteger(p.illustration)).length : 0;
+    messageIA("Proposition de " + nomModele(d.modele) + (sauts.length ? " (bascule : " + sauts.join(", ") + ")" : "") + "."
+      + (d.corrige ? " Liens complétés automatiquement pour les profils trop peu reliés." : "")
+      + (nbIllus ? " " + nbIllus + " illustration(s) choisie(s) par le sens." : "")
+      + " Relisez et corrigez avant d'enregistrer.");
     edit.modifie = true; drawBilan(); drawEdit();
   }catch(e){ if (edit === courant) messageIA("Connexion perdue : rien n'a été modifié."); }
   finally{ boutons.forEach(x => x.disabled = false); }
@@ -757,7 +1104,7 @@ async function choisirIllustrationsIA(){
     if (!r.ok){ messageIA(d.error === "ia_indisponible" ? "L'IA est indisponible pour le moment. Choisissez les illustrations à la main." : "Demande refusée (" + (d.error || r.status) + ")."); return; }
     let n = 0;
     b.profils.forEach((p, k) => { const id = d.illustrations?.[k]; if (Number.isInteger(id)){ p.illustration = id; n++; } });
-    messageIA(n + " illustration(s) choisie(s) par " + nomModele(d.modele) + ". Cliquez sur une image pour la changer.");
+    messageIA(n + " illustration(s) choisie(s) " + (d.methode === "sens" ? "par le sens (rapprochement des descriptions)" : "par " + nomModele(d.modele)) + ". Cliquez sur une image pour la changer.");
     edit.modifie = true; drawBilan();
   }catch(e){ if (edit === courant) messageIA("Connexion perdue : rien n'a été modifié."); }
   finally{ boutons.forEach(x => x.disabled = false); }
@@ -979,39 +1326,98 @@ $("e-cancel").addEventListener("click", () => { if (perdre()) quitEdit(); });
 $("e-save").addEventListener("click", saveEdit);
 window.addEventListener("beforeunload", e => { if (edit && edit.modifie) e.preventDefault(); });
 
+// Lecture du fichier Excel (modèle-qcm.xlsx). Les colonnes sont reconnues par leur titre : les anciens modèles marchent toujours.
+const sansAccent = t => String(t ?? "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[«»"'’]/g, "").replace(/\s+/g, " ").trim();
+// Date Excel (nombre de jours) ou texte « 31/01/2027 18:00 » → horodatage (heure de l'appareil). null si vide ou illisible.
+function lireDate(v){
+  if (v === "" || v == null) return null;
+  if (typeof v === "number"){ const u = new Date(Date.UTC(1899, 11, 30) + Math.round(v * 86400000)); return new Date(u.getUTCFullYear(), u.getUTCMonth(), u.getUTCDate(), u.getUTCHours(), u.getUTCMinutes()).getTime(); }
+  const m = String(v).trim().match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})(?:\s+(\d{1,2})[:h](\d{2}))?$/);
+  if (m) return new Date(+m[3], +m[2] - 1, +m[1], +(m[4] || 23), +(m[5] || (m[4] ? 0 : 59))).getTime();
+  const t = Date.parse(v); return Number.isFinite(t) ? t : NaN;
+}
 function parseXlsx(wb){
-  const errs = [], info = wb.Sheets["Informations"], qs = wb.Sheets["Questions"];
+  const errs = [], info = wb.Sheets["Informations"], qs = wb.Sheets["Questions"], pf = wb.Sheets["Profils"];
   if (!info || !qs) return {errs: ["Le fichier doit contenir les feuilles « Informations » et « Questions » : utilisez le modèle."]};
-  const cell = a => String((info[a] || {}).v ?? "").trim();
-  const titre = cell("B1"), slug = cell("B2").toLowerCase(), questions = [];
-  XLSX.utils.sheet_to_json(qs, {header: 1, defval: ""}).slice(1).forEach((r, i) => {
-    const texte = String(r[1]).trim(); if (!texte) return;
-    const options = r.slice(4, 14).map(x => String(x).trim()).filter(Boolean);
-    const autre = /^oui/i.test(String(r[3]).trim());
-    if (options.length + (autre ? 1 : 0) < 2) errs.push("Ligne " + (i + 2) + " : au moins 2 choix sont nécessaires (ou 1 option avec « Autre » autorisé).");
-    questions.push({texte, multiple: /plusieurs/i.test(r[2]), autre, options});
+  // Informations : par libellé (colonne A), avec B1 / B2 en secours pour le titre et l'adresse.
+  const infos = {}; XLSX.utils.sheet_to_json(info, {header: 1, defval: "", raw: true}).forEach(r => { if (r[0] !== "") infos[sansAccent(r[0])] = r[1]; });
+  const val = (lib, secours = "") => infos[sansAccent(lib)] ?? secours;
+  const cell = a => (info[a] || {}).v ?? "";
+  const titre = String(val("Titre du QCM", cell("B1"))).trim(), slug = String(val("Adresse courte", cell("B2"))).trim().toLowerCase();
+  const cloture = lireDate(val("Clôture automatique"));
+  const zoneLibre = {actif: /^oui/i.test(String(val("Zone libre à la fin")).trim()), invitation: String(val("Texte de la zone libre")).trim().slice(0, 200)};
+  const bilanActif = !/^non/i.test(String(val("Afficher un bilan", "Oui")).trim());
+  // Questions : colonnes reconnues par leur titre.
+  const lignes = XLSX.utils.sheet_to_json(qs, {header: 1, defval: "", raw: true});
+  const tetes = (lignes[0] || []).map(sansAccent);
+  const col = (...noms) => tetes.findIndex(h => noms.some(n => h === n || h.startsWith(n)));
+  const C = {texte: col("question"), type: col("type"), autre: col("autre autorise"), autreLib: col("texte pour autre"), fac: col("facultative"), max: col("max reponses"), mel: col("melanger"), aide: col("aide")};
+  const opts = tetes.map((h, k) => /^option \d+$/.test(h) ? k : -1).filter(k => k >= 0);
+  if (C.texte < 0 || !opts.length) return {errs: ["Feuille « Questions » : colonnes « Question » et « Option 1… » introuvables. Utilisez le modèle."]};
+  const get = (r, k) => k >= 0 ? String(r[k] ?? "").trim() : "";
+  const questions = [], regQ = [];
+  lignes.slice(1).forEach((r, i) => {
+    const texte = get(r, C.texte); if (!texte) return;
+    const ligne = "Ligne " + (i + 2) + " : ";
+    const options = opts.map(k => get(r, k)).filter(Boolean).slice(0, 10);
+    const autre = /^oui/i.test(get(r, C.autre)), multiple = /plusieurs/i.test(get(r, C.type));
+    if (options.length + (autre ? 1 : 0) < 2) errs.push(ligne + "au moins 2 choix sont nécessaires (ou 1 option avec « Autre » autorisé).");
+    let max = get(r, C.max) === "" ? null : Number(get(r, C.max));
+    if (max !== null && (!Number.isInteger(max) || max < 2)) { errs.push(ligne + "« Max réponses » doit être un nombre entier, 2 au moins."); max = null; }
+    if (max !== null && (!multiple || max >= options.length + (autre ? 1 : 0))) max = null; // sans effet : ignoré
+    questions.push({texte: texte.slice(0, 300), multiple, autre, options});
+    regQ.push({aide: get(r, C.aide).slice(0, 200), facultative: /^oui/i.test(get(r, C.fac)), autreLibelle: autre ? get(r, C.autreLib).slice(0, 60) : "", max, melanger: /^oui/i.test(get(r, C.mel))});
   });
-  if (!titre) errs.push("Titre manquant (feuille Informations, cellule B1).");
-  if (!/^[a-z0-9-]{3,50}$/.test(slug)) errs.push("Adresse courte invalide (cellule B2) : 3 à 50 caractères, minuscules, chiffres et tirets.");
+  // Profils du bilan (feuille facultative)
+  const profils = [];
+  if (pf) XLSX.utils.sheet_to_json(pf, {header: 1, defval: "", raw: true}).slice(1).forEach(r => {
+    const nom = String(r[1] ?? "").trim(); if (!nom) return;
+    profils.push({emoji: String(r[0] ?? "").trim().slice(0, 8), nom: nom.slice(0, 40), texte: String(r[2] ?? "").trim().slice(0, 300), illustration: null});
+  });
+  if (profils.length > 8) errs.push("Feuille « Profils » : 8 profils au plus (" + profils.length + " trouvés).");
+  if (!titre) errs.push("Titre manquant (feuille Informations).");
+  if (!/^[a-z0-9-]{3,50}$/.test(slug)) errs.push("Adresse courte invalide (feuille Informations) : 3 à 50 caractères, minuscules, chiffres et tirets.");
+  if (Number.isNaN(cloture)) errs.push("Date de clôture illisible (feuille Informations) : écrivez par exemple 31/01/2027 18:00.");
+  else if (cloture && cloture <= Date.now()) errs.push("La date de clôture est déjà passée.");
   if (!questions.length) errs.push("Aucune question trouvée.");
-  return {titre, slug, questions, errs};
+  if (questions.length > 50) errs.push("50 questions au plus (" + questions.length + " trouvées).");
+  const reglages = {cloture: cloture || null, zoneLibre: {actif: zoneLibre.actif, invitation: zoneLibre.invitation || INVITATION}, questions: regQ};
+  const bilan = {actif: bilanActif, profils: profils.slice(0, 8), points: []};
+  return {titre: titre.slice(0, 120), slug, questions, reglages, bilan, errs};
 }
 $("file").addEventListener("change", async e => {
   const f = e.target.files[0]; draft = null; $("create").disabled = true; $("nerr").textContent = ""; $("prev").textContent = "";
   if (!f) return;
   try{ draft = parseXlsx(XLSX.read(await f.arrayBuffer())); }catch(x){ $("nerr").textContent = "Fichier illisible : utilisez le modèle .xlsx."; return; }
   if (draft.titre) $("prev").append(el("h3", "", draft.titre), el("p", "muted", "Adresse : /q/" + draft.slug));
-  const ol = el("ol"); draft.questions.forEach(q => ol.append(el("li", "", q.texte + " (" + (q.multiple ? "plusieurs choix" : "un seul choix") + ", " + q.options.join(" / ") + (q.autre ? " / Autre" : "") + ")")));
+  if (draft.reglages){
+    const R = draft.reglages, info = [];
+    if (R.cloture) info.push("clôture le " + new Date(R.cloture).toLocaleString("fr-FR", {dateStyle: "medium", timeStyle: "short"}));
+    if (R.zoneLibre.actif) info.push("zone libre à la fin");
+    info.push(draft.bilan.actif ? (draft.bilan.profils.length ? "bilan avec " + draft.bilan.profils.length + " profils (à relier aux choix dans l'éditeur)" : "bilan : récapitulatif") : "sans bilan");
+    $("prev").append(el("p", "muted", info.join(" · ")));
+  }
+  const ol = el("ol");
+  draft.questions.forEach((q, i) => {
+    const r = draft.reglages.questions[i], extra = [];
+    if (r.facultative) extra.push("facultative"); if (r.max) extra.push(r.max + " réponses max"); if (r.melanger) extra.push("choix mélangés");
+    ol.append(el("li", "", q.texte + " (" + (q.multiple ? "plusieurs choix" : "un seul choix") + (extra.length ? ", " + extra.join(", ") : "") + " : " + q.options.join(" / ") + (q.autre ? " / " + (r.autreLibelle || "Autre") : "") + ")"));
+  });
   $("prev").append(ol);
   if (draft.errs.length) $("nerr").textContent = draft.errs.join(" "); else $("create").disabled = false;
 });
 $("create").addEventListener("click", async () => {
   $("create").disabled = true;
-  const r = await post("/api/qcm", draft);
-  if (r.ok){ loadList(); return; }
-  const d = await r.json().catch(() => ({}));
-  $("nerr").textContent = d.error === "adresse_prise" ? "Cette adresse courte est déjà utilisée." : "Création impossible, vérifiez le fichier.";
-  $("create").disabled = false;
+  const r = await post("/api/qcm", {titre: draft.titre, slug: draft.slug, questions: draft.questions});
+  if (!r.ok){
+    const d = await r.json().catch(() => ({}));
+    $("nerr").textContent = d.error === "adresse_prise" ? "Cette adresse courte est déjà utilisée." : "Création impossible, vérifiez le fichier.";
+    $("create").disabled = false; return;
+  }
+  // Puis les réglages, les profils et l'image d'aperçu du lien (le QCM vient d'être créé en brouillon).
+  await post("/api/qcm/" + draft.slug, {titre: draft.titre, questions: draft.questions, reglages: draft.reglages, bilan: draft.bilan}, "PUT").catch(() => {});
+  await envoyerApercu(draft.slug, draft.titre, draft.questions.length);
+  toast("QCM créé en brouillon"); loadList();
 });
 
 async function loadTeam(){
@@ -1053,6 +1459,17 @@ $("nav-team").addEventListener("click", naviguer(loadTeam));
 $("new").addEventListener("click", () => { view("new"); $("file").value = ""; $("prev").textContent = ""; $("nerr").textContent = ""; $("create").disabled = true; });
 $("cancel").addEventListener("click", loadList);
 $("back").addEventListener("click", loadList);
+$("res-partager").addEventListener("click", () => resQcm && ouvrirPartage(resQcm));
+// Excel : le CSV des réponses, converti par SheetJS (déjà chargé pour l'import), avec des colonnes à la bonne largeur.
+$("xlsx").addEventListener("click", async () => {
+  const r = await call("/api/qcm/" + current + "/export"); if (!r.ok){ toast("Export impossible"); return; }
+  const texte = (await r.text()).replace(/^\uFEFF/, "");
+  const wb = XLSX.read(texte, {type: "string", raw: true}), ws = wb.Sheets[wb.SheetNames[0]];
+  const lignes = XLSX.utils.sheet_to_json(ws, {header: 1});
+  ws["!cols"] = (lignes[0] || []).map((_, c) => ({wch: Math.min(50, Math.max(10, ...lignes.slice(0, 200).map(l => String(l[c] ?? "").length)))}));
+  const livre = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(livre, ws, "Réponses");
+  XLSX.writeFile(livre, "reponses-" + current + ".xlsx");
+});
 $("csv").addEventListener("click", async () => {
   const r = await call("/api/qcm/" + current + "/export"); if (!r.ok) return;
   const a = document.createElement("a"); a.href = URL.createObjectURL(await r.blob()); a.download = "reponses-" + current + ".csv"; a.click();

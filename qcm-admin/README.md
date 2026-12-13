@@ -6,7 +6,7 @@ Cette interface utilise la même base D1 que `qcm-cloudflare`.
 - Tout le monde se connecte avec Google. `OWNER_EMAIL` n'est lu qu'une fois : à la première connexion de cette adresse, elle devient super admin (propriétaire). Ensuite le secret est ignoré.
 - Seuls les super admins ajoutent ou retirent les administrateurs et nomment d'autres super admins (onglet Équipe). Un super admin ne peut être retiré par personne : il peut seulement se retirer le titre lui-même, s'il en reste un autre.
 - Les rôles sont relus en base à chaque requête : un administrateur retiré perd l'accès immédiatement.
-- `public/modele-qcm.xlsx` : le modèle Excel proposé au téléchargement.
+- `public/modele-qcm.xlsx` : le modèle Excel proposé au téléchargement (mode d'emploi, feuilles Informations, Questions et Profils, listes déroulantes, 6 exemples). L'import reconnaît les colonnes par leur titre : les anciens modèles restent acceptés.
 - `public/vendor/xlsx.mini.min.js` : bibliothèque de lecture Excel (SheetJS 0.18.5), servie par le site lui-même.
 - `wrangler.toml` : renseigner `PUBLIC_URL` (adresse du site public) ; le `database_id` doit être le même que côté public.
 - Cloudflare : Root directory `qcm-admin`, commande de déploiement `npx wrangler deploy`.
@@ -49,4 +49,24 @@ Dans l'éditeur d'un brouillon, section « Bilan de fin » : **Proposer les prof
 - Téléchargement : l'affiche est photographiée par SnapDOM (environ 290 points par pouce), puis enregistrée en PNG ou posée sur une page A4 par jsPDF. « Imprimer » reste possible (format A4, marges « Aucune », graphiques d'arrière-plan cochés).
 - `public/vendor/jspdf.umd.min.js` : jsPDF 4.2.1, licence MIT.
 - `public/vendor/qrcode.js` : QR Code Generator de Kazuhiko Arase (2.0.4, licence MIT), servi par le site lui-même. « QR Code » est une marque déposée de DENSO WAVE.
+
+## Tableau de bord et résultats
+- **Tableau de bord** : réponses du jour, des 7 derniers jours (comparées aux 7 d'avant), total, QCM actifs ; courbe de tous les QCM sur une période au choix ; « À surveiller » (clôtures proches, QCM actifs sans réponse, brouillons).
+- **Liste** : courbe des 14 derniers jours par QCM, dernière réponse, date de clôture ; tri (récents, dernière réponse, réponses, nom) ; un bouton principal, « Partager » et le menu « ⋯ » (tester, modifier, **dupliquer**, affiche A4, activer/clôturer, supprimer).
+- **Dupliquer** (`POST /api/qcm/<adresse>/dupliquer`) : copie en brouillon (questions, bilan, réglages sans date de clôture), adresse `<adresse>-copie`.
+- **Période** (7 j, 30 j, 90 j, depuis le début ; retenue sur l'appareil) : `?periode=` sur `/api/qcm/<adresse>/stats` et `/api/activite`. Sur une longue période, la courbe passe par semaine puis par mois ; la moyenne par jour est affichée.
+- **Résultats**, un graphique par type de question (type détecté d'après les choix, `src/api/stats.js`) :
+  - choix unique : barres classées, la plus forte en ambre ; échelle ordonnée (âges, fréquences…) : colonnes dans l'ordre ;
+  - échelle d'accord / satisfaction : barre divergente centrée sur le neutre ; oui / non : barre en deux parts ;
+  - plusieurs réponses : % des répondants ; question facultative : taux de réponse ;
+  - profils du bilan obtenus (même calcul que la page publique), mots fréquents et recherche dans la zone libre, heures de réponse (Madagascar) ;
+  - « Voir le tableau » sous chaque graphique ; export **Excel** en plus du CSV.
+- Couleurs des graphiques : bleu `#2b5c94` / ambre `#c87510` (clair), `#4f8be0` / `#d4881a` (sombre), validées pour le daltonisme.
+
+## Assistant IA : méthode
+- **Format imposé** : chaque demande part avec un schéma JSON (mode JSON de Workers AI). Un modèle qui ne connaît pas ce réglage est relancé sans ; la réponse est toujours vérifiée (`valider`).
+- **Consignes** : attitudes d'abord, puis profils ; choix d'une même question répartis entre profils ; chaque profil relié à au moins 2 choix dans 2 questions ; choix neutres à -1 ; noms valorisants.
+- **Correction automatique** : si un profil est trop peu relié, un second passage « liens » est fait avec le même modèle, et gardé s'il fait mieux.
+- **Illustrations par le sens** (`src/api/sens.js`) : le modèle d'empreintes `@cf/baai/bge-m3` (multilingue) compare « nom + description » de chaque profil aux noms des images ; chaque profil reçoit l'image la plus proche, sans doublon (seuil 0,30). Les empreintes des images sont gardées dans la table `illustration_vecteurs` (créée par le code). Plus rapide, stable et presque gratuit ; le choix par un grand modèle ne sert qu'en secours.
+- Conseil : des noms d'images parlants (« Méditation, calme intérieur ») donnent de meilleurs choix.
 

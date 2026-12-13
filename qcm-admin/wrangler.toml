@@ -8,7 +8,7 @@ binding = "ASSETS"
 
 [vars]
 # Adresse du site public (pour afficher le lien de chaque QCM). Sans "/" final.
-PUBLIC_URL = "https://qcm-rk.beta-ssmadadev.workers.dev"
+PUBLIC_URL = "https://qcm-rk.beta-ssmadadev.workers.dev/"
 
 # Même base D1 que le questionnaire public : mettre exactement le même database_id.
 [[d1_databases]]
@@ -17,3 +17,16 @@ database_name = "qcm-etudemarcher"
 database_id = "31706fbe-279c-4ee1-8621-89a87326b4a1"
 # Dossier des migrations, partagé avec qcm-database : appliquées par la commande de déploiement (voir INSTALLATION.md).
 migrations_dir = "../qcm-database/migrations"
+
+# Secrets réutilisables (Google), lus dans Cloudflare Secrets Store (voir INSTALLATION.md, étape 5).
+# QCM_SESSION_SECRET et QCM_OWNER_EMAIL sont des secrets du Worker lui-même, pas du Store.
+
+[[secrets_store_secrets]]
+binding = "GOOGLE_CLIENT_ID"
+store_id = "b2a86266e4bf4be19695d81a7ab4a3c4"
+secret_name = "GOOGLE_OAUTH_CLIENT_ID"
+
+[[secrets_store_secrets]]
+binding = "GOOGLE_CLIENT_SECRET"
+store_id = "b2a86266e4bf4be19695d81a7ab4a3c4"
+secret_name = "GOOGLE_OAUTH_CLIENT_SECRET"

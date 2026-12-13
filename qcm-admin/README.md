@@ -26,6 +26,15 @@ Dans l'éditeur d'un brouillon, section « Bilan de fin » : **Proposer les prof
   - **Vos illustrations** : la bibliothèque de l'équipe, gardée dans la base (table `illustrations`, migration 0004), partagée par tous les QCM. « + Ajouter des illustrations » accepte SVG, PNG, WebP et JPG (1,5 Mo au plus) ; les PNG/JPG/WebP sont réduits à 900 px et convertis en WebP avant l'envoi. Les SVG qui contiennent du code ou des liens externes sont refusés. Le × retire une image (les profils qui l'utilisaient affichent leur emoji).
   - **Illustrations 3D** : Fluent Emoji, ou n'importe quel emoji collé. L'emoji sert aussi de secours si l'illustration manque.
 - **IA** : en « Proposer les profils et les liens », l'IA reçoit les noms de la bibliothèque et choisit une illustration par profil. Donnez donc des noms parlants aux images (le nom du fichier est repris, modifiable ensuite).
-- Sources conseillées : unDraw (licence libre, sans mention ; couleur réglable sur undraw.co avant téléchargement) et Open Doodles (CC0). Téléchargez les images une à une sur leur site : leurs licences interdisent de reprendre toute la collection.
+- **Open Doodles automatiques** : la première fois que la bibliothèque est vide, les 33 dessins Open Doodles (CC0) livrés avec le site sont chargés tout seuls, aux couleurs du site. Le bouton « Recharger Open Doodles » remet ceux qui ont été retirés.
+- **✨ Choisir les illustrations** : l'IA choisit, pour les profils déjà écrits, l'image de la bibliothèque qui leur va le mieux.
+- Sources conseillées : unDraw (licence libre, sans mention ; couleur réglable sur undraw.co avant téléchargement) et Open Doodles (CC0). unDraw se télécharge à la main, image par image : sa licence interdit de l'intégrer automatiquement à un site.
 - Les fichiers `/bilan/...` et `/illustration/<n°>` viennent du site public par la liaison `SITE_PUBLIC` : rien à copier ici.
+
+## Modifier un QCM (brouillon)
+- **Réglages du QCM** : adresse courte (modifiable tant que le QCM est un brouillon sans réponse), clôture automatique à une date et heure (le QCM passe en « Clos » ; le réactiver efface une date passée), **zone libre** à la fin avec son texte d'invitation.
+- **Zone libre** : un écran « Pour finir » après la dernière question, facultatif, 1 000 caractères au plus. Ce n'est pas une question : elle n'apparaît ni dans le nombre de questions ni dans leurs statistiques. Les messages s'affichent dans les résultats (carte « Zone libre ») et dans la colonne « Commentaire » du CSV.
+- **Réglages de chaque question** : texte d'aide, question facultative, nombre maximum de réponses (questions à plusieurs réponses), texte affiché pour « Autre », choix mélangés (« Autre » reste en dernier). Tout est vérifié aussi côté serveur.
+- **Gestion des questions** : plier/déplier (une par une ou toutes), monter, descendre, dupliquer, insérer une question après, supprimer. Au-delà de 6 questions, elles s'ouvrent pliées.
+- Ces réglages sont dans la table `qcm_reglages` (migration 0005), les messages de la zone libre dans `commentaires`.
 

@@ -1,4 +1,6 @@
 // POST /api/submit : enregistre une réponse à un QCM actif, une seule par appareil et par QCM.
+// Le texte de la zone libre (« commentaire »), s'il est activé, va dans la table commentaires : ce n'est pas une question.
+import { lireReglages, estClos } from "./reglages.js";
 const MAX_PAR_HEURE_ET_IP = 10;
 
 const json = (o, status = 200) =>
@@ -22,6 +24,8 @@ export async function onRequestPost({ request, env }) {
 
   const q = await env.DB.prepare("SELECT id FROM questionnaires WHERE slug = ? AND statut = 'actif'").bind(slug).first();
   if (!q) return json({ error: "qcm_ferme" }, 404);
+  const reglages = await lireReglages(env, q.id);
+  if (estClos(reglages)) return json({ error: "qcm_ferme" }, 404);
   const { results: qs } = await env.DB
     .prepare("SELECT texte, multiple, autre, options FROM questions WHERE questionnaire_id = ? ORDER BY position")
     .bind(q.id).all();
@@ -34,8 +38,10 @@ export async function onRequestPost({ request, env }) {
   for (let i = 0; i < qs.length; i++) {
     const options = JSON.parse(qs[i].options);
     const r = rep[i] || {};
+    const rq = reglages.questions[i] || {};
     const choix = Array.isArray(r.choix) ? [...new Set(r.choix.map(c => txt(c, 100)))] : [];
-    const ok = choix.length >= 1 && (qs[i].multiple || choix.length === 1) &&
+    const max = qs[i].multiple ? (Number.isInteger(rq.max) ? rq.max : Infinity) : 1;
+    const ok = (choix.length >= 1 || rq.facultative === true) && choix.length <= max &&
       choix.every(c => options.includes(c) || (qs[i].autre && c === "Autre"));
     if (!ok) return json({ error: "reponse_invalide", question: i + 1 }, 400);
     data.push({ question: qs[i].texte, choix, autre: choix.includes("Autre") ? txt(r.autre, 120) : "" });
@@ -48,13 +54,22 @@ export async function onRequestPost({ request, env }) {
     .bind(ipHash, Date.now() - 3600 * 1000).first();
   if (n >= MAX_PAR_HEURE_ET_IP) return json({ error: "trop_de_demandes" }, 429);
 
+  let reponseId;
   try {
-    await env.DB
+    const r = await env.DB
       .prepare("INSERT INTO reponses (questionnaire_id, device_id, ip_hash, created_at, data) VALUES (?, ?, ?, ?, ?)")
       .bind(q.id, deviceId, ipHash, Date.now(), JSON.stringify(data)).run();
+    reponseId = r.meta.last_row_id;
   } catch (e) {
     if (/UNIQUE/i.test(String(e))) return json({ deja: true }, 409);
     return json({ error: "serveur" }, 500);
+  }
+  const commentaire = reglages.zoneLibre.actif ? String(body.commentaire ?? "").trim().slice(0, 1000) : "";
+  if (commentaire) {
+    try {
+      await env.DB.prepare("INSERT INTO commentaires (questionnaire_id, reponse_id, texte, created_at) VALUES (?, ?, ?, ?)")
+        .bind(q.id, reponseId, commentaire, Date.now()).run();
+    } catch {} // la réponse est enregistrée même si le commentaire ne l'est pas
   }
   return json({ ok: true });
 }

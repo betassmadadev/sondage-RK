@@ -3,6 +3,7 @@
 // POST   /api/illustrations          : {nom, source, type, data: base64} → ajoute une image
 // PUT    /api/illustrations/<id>     : {nom, source} → renomme
 // DELETE /api/illustrations/<id>     : retire l'image (les profils qui l'utilisaient reprennent leur emoji)
+// POST   /api/illustrations/importer : ajoute les Open Doodles fournis par le site public (/bilan/doodles), sauf ceux déjà présents
 // Les images elles-mêmes sont servies par le site public : /illustration/<id>.
 
 const TYPES = ["image/svg+xml", "image/png", "image/webp", "image/jpeg"];
@@ -55,6 +56,8 @@ export async function illustrations({ request, env, id, s }) {
     return json({ ok: true, id: r.meta.last_row_id });
   }
 
+  if (id === "importer" && m === "POST") return importerDoodles(env, s);
+
   if (id !== null && m === "PUT") {
     const b = (await request.json().catch(() => null)) || {};
     const nom = txt(b.nom, 60);
@@ -68,4 +71,26 @@ export async function illustrations({ request, env, id, s }) {
     return json({ ok: true });
   }
   return json({ error: "introuvable" }, 404);
+}
+
+// Collection Open Doodles (CC0), livrée avec le site public : chargée dans la bibliothèque sans rien télécharger soi-même.
+async function importerDoodles(env, s) {
+  if (!env.SITE_PUBLIC) return json({ error: "site_public_absent" }, 503);
+  const r = await env.SITE_PUBLIC.fetch("https://site-public/bilan/doodles/liste.json");
+  if (!r.ok) return json({ error: "collection_absente" }, 502);
+  const liste = await r.json();
+  const { results } = await env.DB.prepare("SELECT nom FROM illustrations WHERE source = 'Open Doodles'").all();
+  const deja = new Set(results.map(x => x.nom));
+  let ajoutees = 0;
+  for (const d of liste) {
+    if (deja.has(d.nom) || !/^[A-Za-z]+\.svg$/.test(d.fichier)) continue;
+    const f = await env.SITE_PUBLIC.fetch("https://site-public/bilan/doodles/" + d.fichier);
+    if (!f.ok) continue;
+    const octets = new Uint8Array(await f.arrayBuffer());
+    if (octets.length > MAX_OCTETS || !svgSur(new TextDecoder().decode(octets))) continue;
+    await env.DB.prepare("INSERT INTO illustrations (nom, source, type, taille, data, ajoute_par, ajoute_le) VALUES (?, 'Open Doodles', 'image/svg+xml', ?, ?, ?, ?)")
+      .bind(txt(d.nom, 60), octets.length, octets, s.email, Date.now()).run();
+    ajoutees++;
+  }
+  return json({ ok: true, ajoutees });
 }

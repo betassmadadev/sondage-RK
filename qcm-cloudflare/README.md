@@ -19,3 +19,8 @@ Calculé sur l'appareil du visiteur, rien de plus n'est envoyé.
 - **Illustrations** : l'image choisie dans la bibliothèque de l'administration (`/illustration/<n°>`, lue dans la table `illustrations`) ; à défaut, l'illustration Fluent Emoji 3D de l'emoji du profil (`public/bilan/fluent/`) ; à défaut, l'emoji. Les SVG sont servis avec une politique de sécurité qui bloque tout code.
 - Ces fichiers sont dans `public/bilan/` (voir `LICENCES.txt`) et ne se chargent qu'au moment du bilan, pour garder le questionnaire léger.
 
+## Réglages du QCM (table `qcm_reglages`, écrite par l'administration)
+- Date de clôture passée : le questionnaire et l'envoi répondent comme pour un QCM fermé.
+- Questions facultatives, nombre maximum de réponses, texte de « Autre », choix mélangés, texte d'aide : appliqués sur la page et vérifiés dans `src/api/submit.js`.
+- Zone libre : écran « Pour finir » après la dernière question ; le texte part dans `commentaire` et va dans la table `commentaires`, pas dans les réponses aux questions.
+

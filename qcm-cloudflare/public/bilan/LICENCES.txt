@@ -7,3 +7,7 @@ fluent/*.webp      Fluent Emoji 3D de Microsoft (paquet @lobehub/fluent-emoji-3d
 
 Les illustrations sont renommées d'après les codes Unicode de l'emoji, sans FE0F ni couleur de peau
 (ex. 🧑‍🌾 → 1f9d1-200d-1f33e.webp). fluent/liste.json donne tous les codes disponibles.
+doodles/*.svg      Open Doodles de Pablo Stanley   Licence CC0 1.0   https://www.opendoodles.com
+                   (tirés du paquet react-open-doodles 1.0.5, licence MIT, Copyright (c) 2020 Luna),
+                   recolorés aux couleurs du site (#1d2939 et #d98e1f). doodles/liste.json : noms en français.
+                   Importés automatiquement dans la bibliothèque d'illustrations de l'administration.

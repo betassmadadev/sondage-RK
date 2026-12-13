@@ -310,7 +310,7 @@ label.fichier input{position:absolute;width:1px;height:1px;opacity:0;overflow:hi
     <div id="v-new" hidden>
       <div class="box">
         <h3>1. Préparez le fichier</h3>
-        <p class="muted">Remplissez le titre, l'adresse courte et une ligne par question.</p>
+        <p class="muted">Remplissez le titre, l'adresse courte et une ligne par question. Le modèle contient aussi les réglages (facultative, max de réponses, zone libre, date de clôture…) et les profils du bilan.</p>
         <a class="btn" href="/modele-qcm.xlsx" download>Télécharger le modèle Excel</a>
         <h3 style="margin-top:24px">2. Importez-le</h3>
         <label id="drop">Glissez votre fichier .xlsx ici, ou choisissez-le<input type="file" id="file" accept=".xlsx"></label>
@@ -1317,39 +1317,98 @@ $("e-cancel").addEventListener("click", () => { if (perdre()) quitEdit(); });
 $("e-save").addEventListener("click", saveEdit);
 window.addEventListener("beforeunload", e => { if (edit && edit.modifie) e.preventDefault(); });
 
+// Lecture du fichier Excel (modèle-qcm.xlsx). Les colonnes sont reconnues par leur titre : les anciens modèles marchent toujours.
+const sansAccent = t => String(t ?? "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[«»"'’]/g, "").replace(/\s+/g, " ").trim();
+// Date Excel (nombre de jours) ou texte « 31/01/2027 18:00 » → horodatage (heure de l'appareil). null si vide ou illisible.
+function lireDate(v){
+  if (v === "" || v == null) return null;
+  if (typeof v === "number"){ const u = new Date(Date.UTC(1899, 11, 30) + Math.round(v * 86400000)); return new Date(u.getUTCFullYear(), u.getUTCMonth(), u.getUTCDate(), u.getUTCHours(), u.getUTCMinutes()).getTime(); }
+  const m = String(v).trim().match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})(?:\s+(\d{1,2})[:h](\d{2}))?$/);
+  if (m) return new Date(+m[3], +m[2] - 1, +m[1], +(m[4] || 23), +(m[5] || (m[4] ? 0 : 59))).getTime();
+  const t = Date.parse(v); return Number.isFinite(t) ? t : NaN;
+}
 function parseXlsx(wb){
-  const errs = [], info = wb.Sheets["Informations"], qs = wb.Sheets["Questions"];
+  const errs = [], info = wb.Sheets["Informations"], qs = wb.Sheets["Questions"], pf = wb.Sheets["Profils"];
   if (!info || !qs) return {errs: ["Le fichier doit contenir les feuilles « Informations » et « Questions » : utilisez le modèle."]};
-  const cell = a => String((info[a] || {}).v ?? "").trim();
-  const titre = cell("B1"), slug = cell("B2").toLowerCase(), questions = [];
-  XLSX.utils.sheet_to_json(qs, {header: 1, defval: ""}).slice(1).forEach((r, i) => {
-    const texte = String(r[1]).trim(); if (!texte) return;
-    const options = r.slice(4, 14).map(x => String(x).trim()).filter(Boolean);
-    const autre = /^oui/i.test(String(r[3]).trim());
-    if (options.length + (autre ? 1 : 0) < 2) errs.push("Ligne " + (i + 2) + " : au moins 2 choix sont nécessaires (ou 1 option avec « Autre » autorisé).");
-    questions.push({texte, multiple: /plusieurs/i.test(r[2]), autre, options});
+  // Informations : par libellé (colonne A), avec B1 / B2 en secours pour le titre et l'adresse.
+  const infos = {}; XLSX.utils.sheet_to_json(info, {header: 1, defval: "", raw: true}).forEach(r => { if (r[0] !== "") infos[sansAccent(r[0])] = r[1]; });
+  const val = (lib, secours = "") => infos[sansAccent(lib)] ?? secours;
+  const cell = a => (info[a] || {}).v ?? "";
+  const titre = String(val("Titre du QCM", cell("B1"))).trim(), slug = String(val("Adresse courte", cell("B2"))).trim().toLowerCase();
+  const cloture = lireDate(val("Clôture automatique"));
+  const zoneLibre = {actif: /^oui/i.test(String(val("Zone libre à la fin")).trim()), invitation: String(val("Texte de la zone libre")).trim().slice(0, 200)};
+  const bilanActif = !/^non/i.test(String(val("Afficher un bilan", "Oui")).trim());
+  // Questions : colonnes reconnues par leur titre.
+  const lignes = XLSX.utils.sheet_to_json(qs, {header: 1, defval: "", raw: true});
+  const tetes = (lignes[0] || []).map(sansAccent);
+  const col = (...noms) => tetes.findIndex(h => noms.some(n => h === n || h.startsWith(n)));
+  const C = {texte: col("question"), type: col("type"), autre: col("autre autorise"), autreLib: col("texte pour autre"), fac: col("facultative"), max: col("max reponses"), mel: col("melanger"), aide: col("aide")};
+  const opts = tetes.map((h, k) => /^option \d+$/.test(h) ? k : -1).filter(k => k >= 0);
+  if (C.texte < 0 || !opts.length) return {errs: ["Feuille « Questions » : colonnes « Question » et « Option 1… » introuvables. Utilisez le modèle."]};
+  const get = (r, k) => k >= 0 ? String(r[k] ?? "").trim() : "";
+  const questions = [], regQ = [];
+  lignes.slice(1).forEach((r, i) => {
+    const texte = get(r, C.texte); if (!texte) return;
+    const ligne = "Ligne " + (i + 2) + " : ";
+    const options = opts.map(k => get(r, k)).filter(Boolean).slice(0, 10);
+    const autre = /^oui/i.test(get(r, C.autre)), multiple = /plusieurs/i.test(get(r, C.type));
+    if (options.length + (autre ? 1 : 0) < 2) errs.push(ligne + "au moins 2 choix sont nécessaires (ou 1 option avec « Autre » autorisé).");
+    let max = get(r, C.max) === "" ? null : Number(get(r, C.max));
+    if (max !== null && (!Number.isInteger(max) || max < 2)) { errs.push(ligne + "« Max réponses » doit être un nombre entier, 2 au moins."); max = null; }
+    if (max !== null && (!multiple || max >= options.length + (autre ? 1 : 0))) max = null; // sans effet : ignoré
+    questions.push({texte: texte.slice(0, 300), multiple, autre, options});
+    regQ.push({aide: get(r, C.aide).slice(0, 200), facultative: /^oui/i.test(get(r, C.fac)), autreLibelle: autre ? get(r, C.autreLib).slice(0, 60) : "", max, melanger: /^oui/i.test(get(r, C.mel))});
   });
-  if (!titre) errs.push("Titre manquant (feuille Informations, cellule B1).");
-  if (!/^[a-z0-9-]{3,50}$/.test(slug)) errs.push("Adresse courte invalide (cellule B2) : 3 à 50 caractères, minuscules, chiffres et tirets.");
+  // Profils du bilan (feuille facultative)
+  const profils = [];
+  if (pf) XLSX.utils.sheet_to_json(pf, {header: 1, defval: "", raw: true}).slice(1).forEach(r => {
+    const nom = String(r[1] ?? "").trim(); if (!nom) return;
+    profils.push({emoji: String(r[0] ?? "").trim().slice(0, 8), nom: nom.slice(0, 40), texte: String(r[2] ?? "").trim().slice(0, 300), illustration: null});
+  });
+  if (profils.length > 8) errs.push("Feuille « Profils » : 8 profils au plus (" + profils.length + " trouvés).");
+  if (!titre) errs.push("Titre manquant (feuille Informations).");
+  if (!/^[a-z0-9-]{3,50}$/.test(slug)) errs.push("Adresse courte invalide (feuille Informations) : 3 à 50 caractères, minuscules, chiffres et tirets.");
+  if (Number.isNaN(cloture)) errs.push("Date de clôture illisible (feuille Informations) : écrivez par exemple 31/01/2027 18:00.");
+  else if (cloture && cloture <= Date.now()) errs.push("La date de clôture est déjà passée.");
   if (!questions.length) errs.push("Aucune question trouvée.");
-  return {titre, slug, questions, errs};
+  if (questions.length > 50) errs.push("50 questions au plus (" + questions.length + " trouvées).");
+  const reglages = {cloture: cloture || null, zoneLibre: {actif: zoneLibre.actif, invitation: zoneLibre.invitation || INVITATION}, questions: regQ};
+  const bilan = {actif: bilanActif, profils: profils.slice(0, 8), points: []};
+  return {titre: titre.slice(0, 120), slug, questions, reglages, bilan, errs};
 }
 $("file").addEventListener("change", async e => {
   const f = e.target.files[0]; draft = null; $("create").disabled = true; $("nerr").textContent = ""; $("prev").textContent = "";
   if (!f) return;
   try{ draft = parseXlsx(XLSX.read(await f.arrayBuffer())); }catch(x){ $("nerr").textContent = "Fichier illisible : utilisez le modèle .xlsx."; return; }
   if (draft.titre) $("prev").append(el("h3", "", draft.titre), el("p", "muted", "Adresse : /q/" + draft.slug));
-  const ol = el("ol"); draft.questions.forEach(q => ol.append(el("li", "", q.texte + " (" + (q.multiple ? "plusieurs choix" : "un seul choix") + ", " + q.options.join(" / ") + (q.autre ? " / Autre" : "") + ")")));
+  if (draft.reglages){
+    const R = draft.reglages, info = [];
+    if (R.cloture) info.push("clôture le " + new Date(R.cloture).toLocaleString("fr-FR", {dateStyle: "medium", timeStyle: "short"}));
+    if (R.zoneLibre.actif) info.push("zone libre à la fin");
+    info.push(draft.bilan.actif ? (draft.bilan.profils.length ? "bilan avec " + draft.bilan.profils.length + " profils (à relier aux choix dans l'éditeur)" : "bilan : récapitulatif") : "sans bilan");
+    $("prev").append(el("p", "muted", info.join(" · ")));
+  }
+  const ol = el("ol");
+  draft.questions.forEach((q, i) => {
+    const r = draft.reglages.questions[i], extra = [];
+    if (r.facultative) extra.push("facultative"); if (r.max) extra.push(r.max + " réponses max"); if (r.melanger) extra.push("choix mélangés");
+    ol.append(el("li", "", q.texte + " (" + (q.multiple ? "plusieurs choix" : "un seul choix") + (extra.length ? ", " + extra.join(", ") : "") + " : " + q.options.join(" / ") + (q.autre ? " / " + (r.autreLibelle || "Autre") : "") + ")"));
+  });
   $("prev").append(ol);
   if (draft.errs.length) $("nerr").textContent = draft.errs.join(" "); else $("create").disabled = false;
 });
 $("create").addEventListener("click", async () => {
   $("create").disabled = true;
-  const r = await post("/api/qcm", draft);
-  if (r.ok){ loadList(); return; }
-  const d = await r.json().catch(() => ({}));
-  $("nerr").textContent = d.error === "adresse_prise" ? "Cette adresse courte est déjà utilisée." : "Création impossible, vérifiez le fichier.";
-  $("create").disabled = false;
+  const r = await post("/api/qcm", {titre: draft.titre, slug: draft.slug, questions: draft.questions});
+  if (!r.ok){
+    const d = await r.json().catch(() => ({}));
+    $("nerr").textContent = d.error === "adresse_prise" ? "Cette adresse courte est déjà utilisée." : "Création impossible, vérifiez le fichier.";
+    $("create").disabled = false; return;
+  }
+  // Puis les réglages, les profils et l'image d'aperçu du lien (le QCM vient d'être créé en brouillon).
+  await post("/api/qcm/" + draft.slug, {titre: draft.titre, questions: draft.questions, reglages: draft.reglages, bilan: draft.bilan}, "PUT").catch(() => {});
+  await envoyerApercu(draft.slug, draft.titre, draft.questions.length);
+  toast("QCM créé en brouillon"); loadList();
 });
 
 async function loadTeam(){

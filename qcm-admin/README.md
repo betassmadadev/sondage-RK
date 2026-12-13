@@ -6,7 +6,7 @@ Cette interface utilise la même base D1 que `qcm-cloudflare`.
 - Tout le monde se connecte avec Google. `OWNER_EMAIL` n'est lu qu'une fois : à la première connexion de cette adresse, elle devient super admin (propriétaire). Ensuite le secret est ignoré.
 - Seuls les super admins ajoutent ou retirent les administrateurs et nomment d'autres super admins (onglet Équipe). Un super admin ne peut être retiré par personne : il peut seulement se retirer le titre lui-même, s'il en reste un autre.
 - Les rôles sont relus en base à chaque requête : un administrateur retiré perd l'accès immédiatement.
-- `public/modele-qcm.xlsx` : le modèle Excel proposé au téléchargement.
+- `public/modele-qcm.xlsx` : le modèle Excel proposé au téléchargement (mode d'emploi, feuilles Informations, Questions et Profils, listes déroulantes, 6 exemples). L'import reconnaît les colonnes par leur titre : les anciens modèles restent acceptés.
 - `public/vendor/xlsx.mini.min.js` : bibliothèque de lecture Excel (SheetJS 0.18.5), servie par le site lui-même.
 - `wrangler.toml` : renseigner `PUBLIC_URL` (adresse du site public) ; le `database_id` doit être le même que côté public.
 - Cloudflare : Root directory `qcm-admin`, commande de déploiement `npx wrangler deploy`.

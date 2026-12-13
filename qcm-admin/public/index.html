@@ -126,6 +126,11 @@ select{min-height:36px;padding:4px 8px;border:1px solid var(--line);border-radiu
 .profil .pic{width:70px;height:70px;padding:4px;grid-row:span 2}
 .vis{display:block;width:100%;height:100%;object-fit:contain;font-size:2.2rem;line-height:1;text-align:center}
 .pic .vis{display:grid;place-items:center}
+#partage{width:min(440px,94vw);border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:18px}
+#partage::backdrop{background:rgba(12,17,29,.55)}
+.lien-partage{margin:8px 0 12px;padding:8px 10px;background:var(--soft);border-radius:8px;font-size:.85rem;overflow-wrap:anywhere}
+.choix-partage{display:grid;gap:8px}
+.choix-partage button{justify-content:flex-start}
 #galerie{width:min(680px,94vw);max-height:86vh;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:18px}
 #galerie::backdrop{background:rgba(12,17,29,.55)}
 #galerie .grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin:12px 0;max-height:52vh;overflow:auto}
@@ -302,6 +307,19 @@ label.fichier input{position:absolute;width:1px;height:1px;opacity:0;overflow:hi
   <div class="apercu"><span id="gal-apercu"></span><p class="muted" id="gal-info" aria-live="polite" style="margin:0"></p></div>
   <div class="rowx"><button id="gal-annuler">Annuler</button><button class="go" id="gal-ok">Choisir</button></div>
 </dialog>
+<dialog id="partage" aria-labelledby="pt-h">
+  <h3 id="pt-h" style="margin:0">Partager</h3>
+  <p class="muted" style="margin:4px 0 0"><b id="pt-titre"></b></p>
+  <p class="lien-partage" id="pt-lien"></p>
+  <div class="choix-partage">
+    <button id="pt-copier" type="button">Copier le lien</button>
+    <button id="pt-voir" type="button">Voir l'affiche A4</button>
+    <button id="pt-pdf" type="button">Télécharger l'affiche (PDF)</button>
+    <button id="pt-png" type="button">Télécharger l'affiche (image)</button>
+  </div>
+  <p class="muted" id="pt-info" style="margin:8px 0 0"></p>
+  <div class="rowx" style="margin-top:12px"><span></span><button id="pt-fermer" type="button">Fermer</button></div>
+</dialog>
 <div id="toast" role="status"></div>
 <script src="/vendor/xlsx.mini.min.js"></script>
 <script src="/apercu.js"></script>
@@ -435,11 +453,7 @@ function drawList(){
       if (!q.nb_reponses) add("Modifier", () => openEdit(q.slug));
     }
     add("Résultats", () => openRes(q));
-    add("Copier le lien", async () => {
-      try{ await navigator.clipboard.writeText(me.publicUrl + "/q/" + q.slug); toast("Lien copié"); }
-      catch(e){ prompt("Copiez le lien :", me.publicUrl + "/q/" + q.slug); }
-    });
-    add("Affiche A4", () => window.open("/affiche.html?qcm=" + encodeURIComponent(q.slug), "_blank", "noopener"));
+    add("Partager", () => ouvrirPartage(q));
     if (q.statut !== "actif") add("Activer", () => setStatut(q.slug, "actif"), "go");
     else add("Clôturer", () => setStatut(q.slug, "clos"));
     if (!q.nb_reponses) add("Supprimer", async () => { if (confirm("Supprimer « " + q.titre + " » ?")){ const r = await call("/api/qcm/" + q.slug, {method: "DELETE"}); toast(r.ok ? "QCM supprimé" : "Suppression impossible"); loadList(); } }, "danger");
@@ -447,6 +461,23 @@ function drawList(){
     box.append(row);
   });
 }
+// Menu « Partager » d'un QCM : lien, affiche A4 à voir ou à télécharger.
+function ouvrirPartage(q){
+  const d = $("partage"), lien = me.publicUrl + "/q/" + q.slug;
+  $("pt-titre").textContent = q.titre; $("pt-lien").textContent = lien;
+  const affiche = extra => window.open("/affiche.html?qcm=" + encodeURIComponent(q.slug) + (extra || ""), "_blank", "noopener");
+  $("pt-copier").onclick = async () => {
+    try{ await navigator.clipboard.writeText(lien); toast("Lien copié"); d.close(); }
+    catch(e){ prompt("Copiez le lien :", lien); }
+  };
+  $("pt-voir").onclick = () => { affiche(); d.close(); };
+  $("pt-pdf").onclick = () => { affiche("&telecharger=pdf"); d.close(); };
+  $("pt-png").onclick = () => { affiche("&telecharger=png"); d.close(); };
+  $("pt-fermer").onclick = () => d.close();
+  $("pt-info").textContent = q.statut === "actif" ? "" : "Ce QCM n'est pas encore actif : le lien et le QR code ne marcheront qu'après l'activation.";
+  d.showModal();
+}
+
 async function setStatut(slug, statut){
   if (statut === "actif"){ const q = items.find(x => x.slug === slug); if (q) await envoyerApercu(slug, q.titre, q.nb_questions); }
   const r = await post("/api/qcm/" + slug + "/statut", {statut});

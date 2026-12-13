@@ -15,6 +15,7 @@
 html,body{margin:0}
 body{background:#d9d4c7;font-family:Figtree,system-ui,sans-serif;color:var(--encre)}
 .barre{position:sticky;top:0;z-index:2;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;padding:12px;background:#1f3a5f;color:#fff}
+.barre button:disabled{opacity:.5;cursor:wait}
 .barre button,.barre a{font:600 15px Figtree,sans-serif;padding:10px 18px;border-radius:10px;border:2px solid #fff;background:#fff;color:var(--encre);cursor:pointer;text-decoration:none}
 .barre a{background:transparent;color:#fff}
 .barre span{font-size:14px;opacity:.85}
@@ -36,8 +37,7 @@ h1.long{font-size:32pt}
 .qr{flex:none;width:86mm;background:#fff;border:.6mm solid var(--ligne);border-radius:6mm;padding:6mm;text-align:center;position:relative}
 .qr .code{width:74mm;height:74mm;margin:0 auto}
 .qr .code svg{width:100%;height:100%;display:block}
-.qr p{margin:3mm 0 0;font-size:12pt;font-weight:700;overflow-wrap:anywhere}
-.qr small{display:block;margin-top:1mm;font-size:10pt;color:var(--gris);overflow-wrap:anywhere}
+.qr small{display:block;margin-top:3mm;font-size:10pt;color:var(--gris);overflow-wrap:anywhere}
 .scannez{position:absolute;right:62mm;top:-4mm;font-family:Caveat,cursive;font-size:30pt;color:var(--ambre);transform:rotate(-6deg);white-space:nowrap}
 .fleche{position:absolute;right:84mm;top:9mm;width:26mm;height:20mm}
 
@@ -58,9 +58,11 @@ h1.long{font-size:32pt}
 </head>
 <body>
 <div class="barre">
-  <button id="imprimer" type="button">Imprimer ou enregistrer en PDF</button>
+  <button id="pdf" type="button" disabled>Télécharger en PDF</button>
+  <button id="png" type="button" disabled>Télécharger en image</button>
+  <button id="imprimer" type="button">Imprimer</button>
   <a href="/">Retour</a>
-  <span>Dans la fenêtre d'impression : format A4, marges « Aucune », graphiques d'arrière-plan cochés.</span>
+  <span id="etat" role="status"></span>
 </div>
 <p class="message" id="msg">Préparation de l'affiche…</p>
 
@@ -77,7 +79,6 @@ h1.long{font-size:32pt}
     <svg class="fleche" viewBox="0 0 100 80" aria-hidden="true"><path d="M6 14 Q50 0 80 40 M66 34 L82 44 L86 26" fill="none" stroke="#d98e1f" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
     <div class="qr">
       <div class="code" id="qr" role="img" aria-label="QR code vers le sondage"></div>
-      <p id="lien"></p>
       <small>Visez le code avec l'appareil photo de votre téléphone</small>
     </div>
   </div>
@@ -93,6 +94,8 @@ h1.long{font-size:32pt}
 
 <script src="/vendor/qrcode.js"></script>
 <script src="/apercu.js"></script>
+<script src="/bilan/snapdom.js"></script>
+<script src="/vendor/jspdf.umd.min.js"></script>
 <script>
 // /affiche.html?qcm=<adresse> : affiche du sondage, avec son QR code. Réservée à l'équipe (session de l'administration).
 const $ = id => document.getElementById(id);
@@ -110,7 +113,6 @@ async function lancer(){
   $("titre").textContent = q.titre;
   if (q.titre.length > 60) $("titre").classList.add("long");
   $("dessin").src = "/bilan/doodles/" + (window.dessinPour ? dessinPour(slug) : "Jumping") + ".svg";
-  $("lien").textContent = lien.replace(/^https?:\/\//, "");
   $("hote").textContent = hote;
   const n = q.questions.length;
   [n + " question" + (n > 1 ? "s" : ""), "100 % anonyme", "Votre bilan à la fin"].forEach(t => { const s = document.createElement("span"); s.textContent = t; $("pastilles").append(s); });
@@ -123,8 +125,44 @@ async function lancer(){
 
   document.title = "Affiche · " + q.titre;
   $("msg").hidden = true; $("feuille").hidden = false;
+  nomFichier = "affiche-" + slug;
+  await Promise.all([document.fonts.ready, ...[...document.images].map(i => i.complete ? 0 : new Promise(ok => { i.onload = i.onerror = ok; }))]);
+  $("pdf").disabled = $("png").disabled = false;
+  // Ouverte depuis « Partager › Télécharger » : le téléchargement part tout seul.
+  const action = new URLSearchParams(location.search).get("telecharger");
+  if (action === "pdf" || action === "png") telecharger(action);
 }
-$("imprimer").addEventListener("click", () => window.print());
+
+// Téléchargement : l'affiche est photographiée (SnapDOM, 3 fois sa taille écran, environ 290 points par pouce),
+// puis enregistrée en image PNG, ou posée sur une page A4 en PDF (jsPDF).
+let nomFichier = "affiche";
+async function telecharger(format){
+  const boutons = [$("pdf"), $("png")];
+  boutons.forEach(b => b.disabled = true); $("etat").textContent = "Préparation du fichier…";
+  try{
+    const f = $("feuille"), ombre = f.style.boxShadow; f.style.boxShadow = "none";
+    const cv = await snapdom.toCanvas(f, {scale: 3, dpr: 1, backgroundColor: "#fbf7ee"});
+    f.style.boxShadow = ombre;
+    if (format === "png"){
+      const blob = await new Promise(ok => cv.toBlob(ok, "image/png"));
+      enregistrer(blob, nomFichier + ".png");
+    } else {
+      const pdf = new jspdf.jsPDF({unit: "mm", format: "a4", orientation: "portrait", compress: true});
+      pdf.addImage(cv.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, 210, 297);
+      pdf.setProperties({title: document.title, creator: "Sondage-RK"});
+      enregistrer(pdf.output("blob"), nomFichier + ".pdf");
+    }
+    $("etat").textContent = "Fichier téléchargé.";
+  }catch(e){ $("etat").textContent = "Téléchargement impossible : utilisez « Imprimer », puis « Enregistrer en PDF »."; }
+  finally{ boutons.forEach(b => b.disabled = false); }
+}
+function enregistrer(blob, nom){
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nom;
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+$("pdf").addEventListener("click", () => telecharger("pdf"));
+$("png").addEventListener("click", () => telecharger("png"));
+$("imprimer").addEventListener("click", () => { $("etat").textContent = "Format A4, marges « Aucune », graphiques d'arrière-plan cochés."; window.print(); });
 lancer().catch(() => { $("msg").textContent = "Connexion perdue. Rechargez la page."; });
 </script>
 </body>

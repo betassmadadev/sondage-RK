@@ -4,6 +4,7 @@ import { onRequestGet as stats } from "./api/stats.js";
 import { onRequestGet as exporter } from "./api/export.js";
 import { onRequestPost as iaBilan, onRequestGet as iaRoue } from "./api/ia.js";
 import { illustrations } from "./api/illustrations.js";
+import { tablesReglages, nettoyerReglages, lireReglages } from "./api/reglages.js";
 
 const enc = new TextEncoder();
 const b64u = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -94,7 +95,7 @@ export default {
       // Mode test : la page du site public elle-même, plus le menu ⋮ (public/test-menu.js).
       if (/^\/q\/[a-z0-9-]{3,50}$/.test(p) && m === "GET") return await pageTest(env, p);
       // Fichiers du bilan (graphique, partage, illustrations 3D, illustrations de la bibliothèque) : ceux du site public, pour la page de test et l'éditeur.
-      if ((/^\/bilan\/[a-z0-9.\-\/]+$/.test(p) || /^\/illustration\/\d{1,9}$/.test(p)) && !p.includes("..") && (m === "GET" || m === "HEAD")) {
+      if ((/^\/bilan\/[A-Za-z0-9.\-\/]+$/.test(p) || /^\/illustration\/\d{1,9}$/.test(p) || /^\/q\/[a-z0-9-]{3,50}\/apercu\.jpg$/.test(p) || p === "/apercu.jpg") && !p.includes("..") && (m === "GET" || m === "HEAD")) {
         return await env.SITE_PUBLIC.fetch("https://site-public" + p, { method: m });
       }
       return env.ASSETS.fetch(request);
@@ -149,10 +150,15 @@ async function api(request, env, url, s) {
   if (p === "/api/ia/roue" && m === "GET") return iaRoue({ env });
 
   // Bibliothèque d'illustrations des profils (table illustrations).
-  const mi = p.match(/^\/api\/illustrations(?:\/(\d{1,9}))?$/);
-  if (mi) return illustrations({ request, env, id: mi[1] ? Number(mi[1]) : null, s });
+  const mi = p.match(/^\/api\/illustrations(?:\/(\d{1,9}|importer))?$/);
+  if (mi) return illustrations({ request, env, id: !mi[1] ? null : mi[1] === "importer" ? "importer" : Number(mi[1]), s });
 
   if (p === "/api/qcm" && m === "GET") {
+    // Clôture automatique : un QCM actif dont la date de clôture est passée devient « clos ».
+    try {
+      await tablesReglages(env);
+      await env.DB.prepare("UPDATE questionnaires SET statut = 'clos' WHERE statut = 'actif' AND id IN (SELECT questionnaire_id FROM qcm_reglages WHERE json_extract(data, '$.cloture') <= ?)").bind(Date.now()).run();
+    } catch {}
     return json((await env.DB.prepare(
       `SELECT q.slug, q.titre, q.statut, q.created_at,
         (SELECT COUNT(*) FROM questions WHERE questionnaire_id = q.id) AS nb_questions,
@@ -161,21 +167,36 @@ async function api(request, env, url, s) {
   }
   if (p === "/api/qcm" && m === "POST") return createQcm(request, env, s);
 
-  const mm = p.match(/^\/api\/qcm\/([a-z0-9-]{3,50})(?:\/(stats|export|statut))?$/);
+  const mm = p.match(/^\/api\/qcm\/([a-z0-9-]{3,50})(?:\/(stats|export|statut|apercu))?$/);
   if (mm) {
     const q = await env.DB.prepare("SELECT id FROM questionnaires WHERE slug = ?").bind(mm[1]).first();
     if (!q) return json({ error: "introuvable" }, 404);
     if (mm[2] === "stats" && m === "GET") return stats({ env, qid: q.id });
     if (mm[2] === "export" && m === "GET") return exporter({ env, qid: q.id, slug: mm[1] });
+    // Image d'aperçu du lien partagé, dessinée par l'éditeur : JPEG ou PNG, 1 Mo au plus.
+    if (mm[2] === "apercu" && m === "PUT") {
+      const b = (await request.json().catch(() => null)) || {};
+      const type = b.type === "image/png" ? "image/png" : "image/jpeg";
+      let o; try { o = Uint8Array.from(atob(String(b.data || "")), c => c.charCodeAt(0)); } catch { return json({ error: "donnees_invalides" }, 400); }
+      const bon = type === "image/png" ? o[0] === 0x89 && o[1] === 0x50 : o[0] === 0xff && o[1] === 0xd8;
+      if (!o.length || !bon) return json({ error: "type_refuse" }, 400);
+      if (o.length > 1000000) return json({ error: "trop_lourd" }, 413);
+      await env.DB.prepare("CREATE TABLE IF NOT EXISTS apercus (questionnaire_id INTEGER PRIMARY KEY, type TEXT NOT NULL, data BLOB NOT NULL, maj INTEGER NOT NULL)").run();
+      await env.DB.prepare("INSERT OR REPLACE INTO apercus (questionnaire_id, type, data, maj) VALUES (?, ?, ?, ?)").bind(q.id, type, o, Date.now()).run();
+      return json({ ok: true });
+    }
     if (mm[2] === "statut" && m === "POST") {
       const b = await request.json().catch(() => ({}));
       if (!["actif", "clos"].includes(b.statut)) return json({ error: "statut_invalide" }, 400);
       await env.DB.prepare("UPDATE questionnaires SET statut = ? WHERE id = ?").bind(b.statut, q.id).run();
+      if (b.statut === "actif") { // réactivé après sa date de clôture : la date passée est effacée
+        try { await env.DB.prepare("UPDATE qcm_reglages SET data = json_set(data, '$.cloture', NULL) WHERE questionnaire_id = ? AND json_extract(data, '$.cloture') <= ?").bind(q.id, Date.now()).run(); } catch {}
+      }
       return json({ ok: true });
     }
     // Lecture des questions (simulation et éditeur) : aucune écriture.
     if (!mm[2] && m === "GET") return lireQcm(env, q.id);
-    if (!mm[2] && m === "PUT") return modifierQcm(request, env, q.id);
+    if (!mm[2] && m === "PUT") return modifierQcm(request, env, q.id, mm[1]);
     if (!mm[2] && m === "DELETE") {
       const { n } = await env.DB.prepare("SELECT COUNT(*) AS n FROM reponses WHERE questionnaire_id = ?").bind(q.id).first();
       if (n > 0) return json({ error: "a_des_reponses" }, 409);
@@ -184,6 +205,9 @@ async function api(request, env, url, s) {
         env.DB.prepare("DELETE FROM questionnaires WHERE id = ?").bind(q.id),
       ]);
       try { await env.DB.prepare("DELETE FROM bilans WHERE questionnaire_id = ?").bind(q.id).run(); } catch {}
+      try { await env.DB.prepare("DELETE FROM qcm_reglages WHERE questionnaire_id = ?").bind(q.id).run(); } catch {}
+      try { await env.DB.prepare("DELETE FROM commentaires WHERE questionnaire_id = ?").bind(q.id).run(); } catch {}
+      try { await env.DB.prepare("DELETE FROM apercus WHERE questionnaire_id = ?").bind(q.id).run(); } catch {}
       return json({ ok: true });
     }
   }
@@ -213,7 +237,8 @@ async function lireQcm(env, id) {
     const b = await env.DB.prepare("SELECT data FROM bilans WHERE questionnaire_id = ?").bind(id).first();
     if (b) bilan = JSON.parse(b.data);
   } catch {}
-  return json({ ...q, bilan, questions: results.map(r => ({ texte: r.texte, multiple: !!r.multiple, autre: !!r.autre, options: JSON.parse(r.options) })) });
+  const reglages = await lireReglages(env, id);
+  return json({ ...q, bilan, reglages, questions: results.map(r => ({ texte: r.texte, multiple: !!r.multiple, autre: !!r.autre, options: JSON.parse(r.options) })) });
 }
 
 // Réglage du bilan : au plus 8 profils ; points[question][choix] = numéro du profil, ou -1.
@@ -231,15 +256,24 @@ function nettoyerBilan(b, questions) {
 }
 
 // Seul un brouillon sans réponse peut être modifié. L'adresse (slug) ne change pas.
-async function modifierQcm(request, env, id) {
+async function modifierQcm(request, env, id, slugActuel) {
   const b = (await request.json().catch(() => null)) || {};
   const titre = String(b.titre || "").trim().slice(0, 120);
   if (!titre) return json({ error: "donnees_invalides" }, 400);
+  // Nouvelle adresse courte (facultatif) : possible tant que le QCM est un brouillon sans réponse.
+  const slug = b.slug === undefined ? slugActuel : String(b.slug || "").trim();
+  if (!/^[a-z0-9-]{3,50}$/.test(slug)) return json({ error: "adresse_invalide" }, 400);
   const { clean, erreur } = nettoyer(b.questions);
   if (erreur) return erreur;
   const libre = "EXISTS (SELECT 1 FROM questionnaires WHERE id = ? AND statut = 'brouillon') AND NOT EXISTS (SELECT 1 FROM reponses WHERE questionnaire_id = ?)";
   if (!(await env.DB.prepare("SELECT 1 WHERE " + libre).bind(id, id).first())) return json({ error: "non_modifiable" }, 409);
+  if (slug !== slugActuel && await env.DB.prepare("SELECT 1 FROM questionnaires WHERE slug = ?").bind(slug).first()) return json({ error: "adresse_prise" }, 409);
   const extra = [];
+  if (b.reglages) {
+    await tablesReglages(env);
+    extra.push(env.DB.prepare("INSERT OR REPLACE INTO qcm_reglages (questionnaire_id, data) SELECT ?, ? WHERE " + libre)
+      .bind(id, JSON.stringify(nettoyerReglages(b.reglages, clean)), id, id));
+  }
   if (b.bilan) {
     await env.DB.prepare("CREATE TABLE IF NOT EXISTS bilans (questionnaire_id INTEGER PRIMARY KEY, data TEXT NOT NULL)").run();
     extra.push(env.DB.prepare("INSERT OR REPLACE INTO bilans (questionnaire_id, data) SELECT ?, ? WHERE " + libre)
@@ -247,13 +281,13 @@ async function modifierQcm(request, env, id) {
   }
   await env.DB.batch([
     ...extra,
-    env.DB.prepare("UPDATE questionnaires SET titre = ? WHERE id = ? AND " + libre).bind(titre, id, id, id),
+    env.DB.prepare("UPDATE questionnaires SET titre = ?, slug = ? WHERE id = ? AND " + libre).bind(titre, slug, id, id, id),
     env.DB.prepare("DELETE FROM questions WHERE questionnaire_id = ? AND " + libre).bind(id, id, id),
     ...clean.map((q, i) => env.DB.prepare(
       "INSERT INTO questions (questionnaire_id, position, texte, multiple, autre, options) SELECT ?, ?, ?, ?, ?, ? WHERE " + libre
     ).bind(id, i, q.texte, q.multiple, q.autre, JSON.stringify(q.options), id, id)),
   ]);
-  return json({ ok: true });
+  return json({ ok: true, slug });
 }
 
 async function createQcm(request, env, s) {

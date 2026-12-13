@@ -1,6 +1,7 @@
 // Assistant IA du bilan (Workers AI) : propose les profils et relie chaque choix à un profil.
-// POST /api/ia/bilan : {mode: "tout" | "liens", titre, questions: [{texte, options[]}], profils?: [{nom, texte}], illustrations?: [{id, nom}]}
-// En mode « tout », l'IA choisit aussi l'illustration de chaque profil dans la bibliothèque (par son nom).
+// POST /api/ia/bilan : {mode: "tout" | "liens" | "illustrations", titre, questions: [{texte, options[]}], profils?: [{nom, texte}], illustrations?: [{id, nom}]}
+// En mode « tout », l'IA choisit aussi l'illustration de chaque profil dans la bibliothèque (par son nom) ;
+// en mode « illustrations », elle choisit seulement les illustrations des profils donnés.
 // GET  /api/ia/roue  : état de la roue de modèles.
 //
 // ROUE DE MODÈLES : la liste est parcourue du modèle le plus performant au moins performant.
@@ -84,6 +85,15 @@ function extraireJson(t) {
 function valider(sortie, mode, qs, profilsDonnes, illus = []) {
   const j = extraireJson(texteDe(sortie));
   if (!j) return null;
+  if (mode === "illustrations") {
+    const vues = new Set();
+    const choix = profilsDonnes.map((_, k) => {
+      const n = Number(j.illustrations?.[k]);
+      if (!illus.some(x => x.id === n) || vues.has(n)) return null;
+      vues.add(n); return n;
+    });
+    return choix.some(n => n !== null) ? { illustrations: choix } : null;
+  }
   let profils = profilsDonnes;
   if (mode === "tout") {
     profils = (Array.isArray(j.profils) ? j.profils : []).slice(0, 8).map(p => ({
@@ -109,6 +119,13 @@ function valider(sortie, mode, qs, profilsDonnes, illus = []) {
 function consignes(mode, titre, qs, profils, illus = []) {
   const liste = qs.map((q, i) => !q.texte || !q.options.length ? "" :
     "Q" + (i + 1) + ". " + q.texte + "\n" + q.options.map((o, k) => "  " + k + " : " + o).join("\n")).filter(Boolean).join("\n");
+  if (mode === "illustrations") return [
+    "Tu choisis l'illustration de chaque profil du bilan d'un questionnaire. Titre : " + (titre || "(sans titre)"), "",
+    "Profils (numéro : nom — description) :", ...profils.map((p, n) => n + " : " + p.nom + (p.texte ? " — " + p.texte : "")), "",
+    "Bibliothèque d'images (numéro : description) :", ...illus.map(x => "  " + x.id + " : " + x.nom), "",
+    "Pour chaque profil, dans l'ordre, donne le numéro de l'image qui le représente le mieux. Une image différente par profil ; null si aucune ne convient.",
+    'Réponds UNIQUEMENT par un objet JSON : {"illustrations":[12,5,null]} (une valeur par profil, aucun texte autour).',
+  ].join("\n");
   const regles = [
     "Tu aides à créer le bilan de fin d'un questionnaire (QCM) pour des habitants de Madagascar. Écris en français simple, positif et valorisant.",
     "Après avoir répondu, la personne découvre son « profil » : on additionne les points, chaque choix de réponse est relié à UN profil (ou à aucun).",
@@ -152,16 +169,17 @@ const delai = ms => new Promise((_, rej) => setTimeout(() => rej(new Error("dela
 export async function onRequestPost({ request, env }) {
   if (!env.AI) return json({ error: "ia_non_configuree" }, 503);
   const b = (await request.json().catch(() => null)) || {};
-  const mode = b.mode === "liens" ? "liens" : "tout";
+  const mode = b.mode === "liens" || b.mode === "illustrations" ? b.mode : "tout";
   const qs = (Array.isArray(b.questions) ? b.questions : []).slice(0, 50).map(q => ({
     texte: txt(q?.texte, 300),
     options: (Array.isArray(q?.options) ? q.options : []).slice(0, 10).map(o => txt(o, 100)).filter(Boolean),
   }));
-  if (!qs.some(q => q.texte && q.options.length >= 2)) return json({ error: "donnees_invalides" }, 400);
-  const illus = mode === "tout" ? (Array.isArray(b.illustrations) ? b.illustrations : []).slice(0, 80)
+  if (mode !== "illustrations" && !qs.some(q => q.texte && q.options.length >= 2)) return json({ error: "donnees_invalides" }, 400);
+  const illus = mode !== "liens" ? (Array.isArray(b.illustrations) ? b.illustrations : []).slice(0, 80)
     .map(x => ({ id: Number(x?.id), nom: txt(x?.nom, 60) })).filter(x => Number.isInteger(x.id) && x.id > 0 && x.nom) : [];
   let profils = [];
-  if (mode === "liens") {
+  if (mode === "illustrations" && !illus.length) return json({ error: "bibliotheque_vide" }, 400);
+  if (mode !== "tout") {
     profils = (Array.isArray(b.profils) ? b.profils : []).slice(0, 8).map(p => ({ nom: txt(p?.nom, 40), texte: txt(p?.texte, 300) }));
     if (profils.length < 2 || profils.some(p => !p.nom)) return json({ error: "profils_invalides" }, 400);
   }

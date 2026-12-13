@@ -42,8 +42,15 @@ export async function onRequestGet({ env, qid }) {
       if (d.autre && q.autres.length < 30) q.autres.push(d.autre);
     }
   }
+  // Zone libre : ce n'est pas une question, elle est donnée à part (les 100 derniers messages).
+  let commentaires = [], nbCommentaires = 0;
+  try {
+    const c = await env.DB.prepare("SELECT texte, created_at FROM commentaires WHERE questionnaire_id = ? ORDER BY id DESC LIMIT 100").bind(qid).all();
+    commentaires = c.results;
+    nbCommentaires = (await env.DB.prepare("SELECT COUNT(*) AS n FROM commentaires WHERE questionnaire_id = ?").bind(qid).first()).n;
+  } catch {}
   return json({
-    total, aujourdhui, derniere,
+    total, aujourdhui, derniere, commentaires, nbCommentaires,
     parJour: Object.entries(parJour).map(([jour, n]) => ({ jour, n })),
     questions,
     genere: Date.now(),

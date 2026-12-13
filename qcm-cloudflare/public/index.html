@@ -3,11 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sondage</title>
+<title>Sondage-RK</title>
 <meta name="description" content="Donnez votre avis et découvrez votre bilan.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#1f3a5f">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Figtree:wght@400;600&family=Caveat:wght@700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--bg:#fbf7ee;--card:#fffdf9;--ink:#1d2939;--muted:#6b6a66;--line:#e9e0cd;--brand:#1f3a5f;--brand-ink:#fffdf9;--accent:#d98e1f;--sel:#f8eeda}
 *{box-sizing:border-box}
@@ -34,7 +38,7 @@ button{font:600 1rem Figtree,sans-serif;padding:14px 22px;border-radius:10px;bor
 .opt:hover{border-color:var(--accent)}
 
 /* Bilan de fin */
-#end{text-align:center;padding-top:48px}
+#end{text-align:center;padding-top:20px}
 .wait{padding:30px 0}
 .phrase{min-height:3em;font-size:1.1rem;font-weight:600;color:var(--brand);animation:rise .45s both}
 .wait .t{display:block;max-width:280px;height:10px;margin:0 auto;border-radius:99px;background:var(--sel);overflow:hidden}
@@ -74,6 +78,12 @@ span.visuel{width:auto;height:auto;line-height:1}
 .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
 .actions button{flex:1}
 .recap{margin:18px 0}
+#libre{text-align:center}
+#libre h2{color:var(--brand);font-size:1.5rem;text-wrap:balance}
+#libre h2:focus{outline:none}
+#libre .bar{height:10px;background:var(--sel);border-radius:99px;margin-top:10px}
+textarea.libre{display:block;margin-top:14px;text-align:left;resize:vertical;min-height:130px;font:inherit;line-height:1.5}
+.compte{text-align:right;margin:4px 0 0;font-size:.85rem}
 .recap b{display:block;font-size:.9rem;color:var(--muted);font-weight:600}
 /* Questions : même style à plat que le bilan */
 #quiz{text-align:center}
@@ -93,8 +103,14 @@ h2:focus{outline:none}
 @media (prefers-reduced-motion:reduce){#quiz h2,#quiz .opt,#quiz .other,.hello>*{animation:none}}
 @media (prefers-reduced-motion:reduce){.chart i,.card,.phrase{animation:none}.chart i:nth-child(odd){transform:scaleY(.6)}.score i{transition:none}}
 
+/* Logo (en haut de chaque écran) */
+.marque{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 6px;color:var(--brand)}
+.marque img{display:block;flex:none}
+.marque span{font-family:Caveat,cursive;font-weight:700;font-size:1.75rem;line-height:1}
+.pied .mini{display:inline-flex;align-items:center;gap:5px;font-family:Caveat,cursive;font-weight:700;font-size:1.15rem;color:var(--brand);vertical-align:middle}
+.pied .mini img{width:20px;height:20px}
 /* Page d'accueil */
-#intro{min-height:calc(100vh - 68px);min-height:calc(100dvh - 68px);display:flex;flex-direction:column;justify-content:center}
+#intro{min-height:calc(100vh - 110px);min-height:calc(100dvh - 110px);display:flex;flex-direction:column;justify-content:center}
 .hello{text-align:center}
 .tag{margin-bottom:10px;color:var(--muted);font-size:.95rem}
 .hello h1{font-size:clamp(1.8rem,6vw,2.5rem);margin-bottom:14px;text-wrap:balance}
@@ -114,6 +130,7 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 </head>
 <body>
 <main>
+  <header class="marque"><img src="/logo.svg" alt="" width="34" height="34"><span>Sondage-RK</span></header>
   <section id="intro">
     <div class="hello">
       <span class="tag">Votre avis compte</span>
@@ -140,6 +157,20 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
     </div>
   </section>
 
+  <section id="libre" hidden>
+    <div class="muted">Pour finir</div>
+    <div class="bar"><i style="width:100%"></i></div>
+    <h2 id="libreQ" tabindex="-1"></h2>
+    <p class="muted">Facultatif : vous pouvez aussi envoyer sans rien écrire.</p>
+    <textarea id="libreT" class="other libre" rows="5" maxlength="1000" aria-labelledby="libreQ"></textarea>
+    <p class="muted compte" id="libreN" aria-live="polite"></p>
+    <p class="err" id="libreErr" role="alert"></p>
+    <div class="row">
+      <button class="back" id="librePrev">Retour</button>
+      <button class="go" id="libreSend">Envoyer mes réponses</button>
+    </div>
+  </section>
+
   <section id="end" hidden>
     <h1 id="endTitle">Merci pour vos réponses</h1>
     <p id="endMsg">Elles ont bien été enregistrées.</p>
@@ -154,7 +185,7 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 const ENDPOINT = "/api/submit";
 // ==================================
 
-let Q = [], A = [], TITRE = "", BILAN = null;
+let Q = [], A = [], TITRE = "", BILAN = null, LIBRE = null;
 const SLUG = (location.pathname.match(/^\/q\/([a-z0-9-]+)/) || [])[1] || "";
 // Identifiant aléatoire de l'appareil (aucune donnée personnelle), pour éviter les réponses multiples
 function store(k, v){ try{ if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); }catch(e){ return null; } }
@@ -169,7 +200,7 @@ function deviceId(){
 let i = 0, auto = 0; // auto : passage automatique en attente
 const $ = id => document.getElementById(id);
 
-function show(id){["intro","quiz","end"].forEach(s => $(s).hidden = s !== id)}
+function show(id){["intro","quiz","libre","end"].forEach(s => $(s).hidden = s !== id)}
 
 function render(){
   clearTimeout(auto);
@@ -181,13 +212,18 @@ function render(){
   $("err").textContent = "";
   const box = $("opts"); box.textContent = "";
   const type = q.m ? "checkbox" : "radio";
-  const labels = q.other ? q.o.concat("Autre") : q.o;
+  const labels = q.other ? q.ordre.concat("Autre") : q.ordre; // ordre : choix mélangés une fois pour toutes si demandé
   labels.forEach((txt, rang) => {
     const l = document.createElement("label"); l.className = "opt";
     const inp = document.createElement("input");
     inp.type = type; inp.name = "q"; inp.value = txt; inp.checked = a.sel.includes(txt);
     inp.addEventListener("change", () => {
-      if (q.m) a.sel = [...box.querySelectorAll("input:checked")].map(x => x.value);
+      if (q.m){
+        const coches = [...box.querySelectorAll("input:checked")];
+        if (q.max && coches.length > q.max){ inp.checked = false; $("err").textContent = q.max + " réponses au maximum."; return; }
+        $("err").textContent = "";
+        a.sel = coches.map(x => x.value);
+      }
       else a.sel = [txt];
       syncOther();
     });
@@ -199,7 +235,7 @@ function render(){
     l.addEventListener("click", e => {
       if (q.m || e.detail === 0) return;
       clearTimeout(auto);
-      if (txt !== "Autre" && i < Q.length - 1) auto = setTimeout(() => $("next").click(), 250);
+      if (txt !== "Autre" && (i < Q.length - 1 || LIBRE)) auto = setTimeout(() => $("next").click(), 250);
     });
   });
   if (q.other){
@@ -210,7 +246,7 @@ function render(){
     box.append(t); syncOther();
   }
   $("prev").hidden = i === 0;
-  $("next").textContent = i === Q.length - 1 ? "Envoyer mes réponses" : "Suivant";
+  $("next").textContent = i < Q.length - 1 || LIBRE ? "Suivant" : "Envoyer mes réponses";
   $("q").getAnimations().forEach(x => { x.cancel(); x.play(); });
   $("q").focus({preventScroll:true});
 }
@@ -227,7 +263,8 @@ async function send(){
     reponses: Q.map((q, k) => ({
       choix: A[k].sel,
       autre: A[k].sel.includes("Autre") ? A[k].other.trim() : ""
-    }))
+    })),
+    commentaire: LIBRE ? $("libreT").value.trim() : ""
   };
   if (!ENDPOINT){ console.log("Réponses (mode test) :", payload); return "ok"; }
   try{
@@ -386,7 +423,11 @@ function dessinerBilan(box){
     cv.setAttribute("role", "img");
     cv.setAttribute("aria-label", r.ordre.map(k => r.profils[k].nom + " " + r.pct[k] + " %").join(", "));
     g.append(cv); c.append(g);
-    zoneImage.append(noeud("p", "pied", "Sondage « " + TITRE + " » · " + location.host));
+    // Pied de l'image partagée : le logo, puis le sondage et l'adresse du site.
+    const pied = noeud("p", "pied"), mini = noeud("span", "mini"), ico = noeud("img");
+    ico.src = "/logo.svg"; ico.alt = ""; mini.append(ico, noeud("span", "", "Sondage-RK"));
+    pied.append(mini, document.createElement("br"), document.createTextNode("« " + TITRE + " » · " + location.host));
+    zoneImage.append(pied);
     dessinerGraphique(cv, r);
     partage = "Mon profil : " + p.nom + " (sondage « " + TITRE + " »). Et vous ?";
   } else {
@@ -472,18 +513,34 @@ $("start").addEventListener("click", () => { show("quiz"); render(); });
 $("prev").addEventListener("click", () => { if (i > 0){ i--; render(); } });
 $("next").addEventListener("click", async () => {
   const a = A[i];
-  if (!a.sel.length){ $("err").textContent = "Choisissez au moins une réponse pour continuer."; return; }
+  if (!a.sel.length && !Q[i].fac){ $("err").textContent = "Choisissez au moins une réponse pour continuer."; return; }
   if (a.sel.includes("Autre") && !a.other.trim()){ $("err").textContent = "Précisez votre réponse dans le champ « Autre »."; return; }
   if (i < Q.length - 1){ i++; render(); window.scrollTo(0,0); return; }
-  $("next").disabled = true; $("next").textContent = "Envoi en cours…";
+  if (LIBRE){ montrerLibre(); return; }
+  envoyer($("next"), $("err"), "Envoyer mes réponses");
+});
+// Envoi final, depuis la dernière question ou depuis la zone libre.
+async function envoyer(bouton, zoneErr, libelle){
+  bouton.disabled = true; bouton.textContent = "Envoi en cours…";
   const r = await send();
-  $("next").disabled = false;
+  bouton.disabled = false;
   if (r === "ok" || r === "deja"){ $("fill").style.width = "100%"; fin(r === "deja"); return; }
-  $("next").textContent = "Envoyer mes réponses";
-  $("err").textContent = r === "trop"
+  bouton.textContent = libelle;
+  zoneErr.textContent = r === "trop"
     ? "Trop d'envois depuis cette connexion. Réessayez dans une heure."
     : "L'envoi a échoué. Vérifiez votre connexion et réessayez.";
-});
+}
+// Zone libre : après la dernière question, elle ne compte pas comme une question.
+function montrerLibre(){
+  clearTimeout(auto);
+  show("libre"); window.scrollTo(0,0);
+  $("libreQ").textContent = LIBRE.invitation;
+  $("libreErr").textContent = "";
+  $("libreQ").focus({preventScroll:true});
+}
+$("libreT").addEventListener("input", () => { const n = $("libreT").value.length; $("libreN").textContent = n > 800 ? n + " / 1000" : ""; });
+$("librePrev").addEventListener("click", () => { show("quiz"); render(); });
+$("libreSend").addEventListener("click", () => envoyer($("libreSend"), $("libreErr"), "Envoyer mes réponses"));
 
 async function boot(){
   const fail = (t, m) => { $("endTitle").textContent = t; $("endMsg").textContent = m; show("end"); };
@@ -494,9 +551,17 @@ async function boot(){
     const r = await fetch("/api/q/" + SLUG, {cache: "no-store"});
     if (!r.ok) return fail("Questionnaire indisponible", "Ce questionnaire n'existe pas ou n'est plus ouvert.");
     const d = await r.json();
-    TITRE = d.titre; document.title = TITRE;
+    TITRE = d.titre; document.title = TITRE + " · Sondage-RK";
     BILAN = d.bilan;
-    Q = d.questions.map(q => ({t: q.texte, m: q.multiple ? 1 : 0, h: q.multiple ? "Plusieurs réponses possibles." : "", o: q.options, other: q.autre ? 1 : 0}));
+    const R = d.reglages || {}, RQ = Array.isArray(R.questions) ? R.questions : [];
+    LIBRE = R.zoneLibre && R.zoneLibre.actif ? {invitation: R.zoneLibre.invitation || "Un dernier mot ? Écrivez ici ce que vous voulez."} : null;
+    const melange = l => { const c = l.slice(); for (let k = c.length - 1; k > 0; k--){ const j = Math.floor(Math.random() * (k + 1)); [c[k], c[j]] = [c[j], c[k]]; } return c; };
+    Q = d.questions.map((q, k) => {
+      const r = RQ[k] || {}, max = q.multiple && Number.isInteger(r.max) ? r.max : 0;
+      const aides = [q.multiple ? (max ? "Jusqu'à " + max + " réponses." : "Plusieurs réponses possibles.") : "", r.facultative ? "Facultatif." : "", r.aide || ""];
+      return {t: q.texte, m: q.multiple ? 1 : 0, h: aides.filter(Boolean).join(" "), o: q.options, ordre: r.melanger ? melange(q.options) : q.options,
+        other: q.autre ? 1 : 0, ol: r.autreLibelle || "", max, fac: r.facultative === true};
+    });
     A = Q.map(() => ({sel: [], other: ""}));
     document.querySelector("#intro h1").textContent = TITRE;
     $("nbq").textContent = Q.length;

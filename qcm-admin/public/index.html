@@ -4,10 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Administration des QCM</title>
+<title>Sondage-RK · Administration</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#1f3a5f">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Caveat:wght@700&family=Bricolage+Grotesque:wght@700&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f5f7fb;--card:#fff;--ink:#172033;--muted:#667085;--line:#e4e7ee;--brand:#3b5bdb;--brand-ink:#fff;--soft:#eef2ff;--side:#111a2e;--side-ink:#aab4cc;--ok:#087443;--ok-bg:#e3f6ec;--warn:#93590c;--warn-bg:#fdf1da;--bad:#b42318;--shadow:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08)}
 @media (prefers-color-scheme:dark){:root{--bg:#0c111d;--card:#151c2c;--ink:#e8ecf5;--muted:#98a2b8;--line:#273047;--brand:#7c93ff;--brand-ink:#0c111d;--soft:#1e2745;--side:#090d17;--side-ink:#98a2b8;--ok:#6ce0a4;--ok-bg:#12352a;--warn:#f5c264;--warn-bg:#3a2d12;--bad:#ff9b91;--shadow:none}}
@@ -57,7 +61,9 @@ input[type=email],input[type=search]{width:100%;min-height:40px;padding:8px 12px
 #app{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
 aside{background:var(--side);color:var(--side-ink);padding:22px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
 .logo{display:flex;align-items:center;gap:10px;color:#fff;font-weight:700;padding:0 8px 22px}
-.logo i{font-style:normal;background:var(--brand);color:var(--brand-ink);border-radius:8px;width:32px;height:32px;display:grid;place-items:center}
+.logo img{flex:none;display:block}
+.logo .nom{font-family:Caveat,cursive;font-size:1.7rem;font-weight:700;letter-spacing:.3px;line-height:1}
+.logo .adm{font-size:.7rem;font-weight:600;text-transform:uppercase;letter-spacing:.08em;opacity:.7;margin-top:4px}
 aside button{justify-content:flex-start;background:transparent;border-color:transparent;color:var(--side-ink)}
 aside button:hover{color:#fff;border-color:transparent;background:rgba(255,255,255,.07)}
 aside button.on{background:rgba(255,255,255,.12);color:#fff}
@@ -102,6 +108,7 @@ main>header{margin-bottom:22px}
 .bar .t{height:8px;background:var(--soft);border-radius:99px;overflow:hidden;margin-top:4px}
 .bar .t i{display:block;height:100%;background:var(--brand);border-radius:99px}
 .autres{margin:8px 0 0;padding-left:18px;font-size:.875rem;color:var(--muted);overflow-wrap:anywhere}
+.comm{grid-column:1/-1}.comm .autres{max-height:340px;overflow:auto;color:var(--ink);white-space:pre-line}.comm li{margin:6px 0}
 #toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,12px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:8px;opacity:0;pointer-events:none;transition:.2s}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 
@@ -119,6 +126,11 @@ select{min-height:36px;padding:4px 8px;border:1px solid var(--line);border-radiu
 .profil .pic{width:70px;height:70px;padding:4px;grid-row:span 2}
 .vis{display:block;width:100%;height:100%;object-fit:contain;font-size:2.2rem;line-height:1;text-align:center}
 .pic .vis{display:grid;place-items:center}
+#partage{width:min(440px,94vw);border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:18px}
+#partage::backdrop{background:rgba(12,17,29,.55)}
+.lien-partage{margin:8px 0 12px;padding:8px 10px;background:var(--soft);border-radius:8px;font-size:.85rem;overflow-wrap:anywhere}
+.choix-partage{display:grid;gap:8px}
+.choix-partage button{justify-content:flex-start}
 #galerie{width:min(680px,94vw);max-height:86vh;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:18px}
 #galerie::backdrop{background:rgba(12,17,29,.55)}
 #galerie .grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin:12px 0;max-height:52vh;overflow:auto}
@@ -142,6 +154,21 @@ label.fichier input{position:absolute;width:1px;height:1px;opacity:0;overflow:hi
 .pic .vis.illu{object-fit:contain}
 #galerie .apercu .vis{width:64px;height:64px;flex:none}
 .ia{display:grid;gap:8px;margin-top:6px;padding-top:12px;border-top:1px solid var(--line)}
+.plier{margin:6px 0 10px}
+.eq .head{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.eq .head .titreQ{display:flex;gap:8px;align-items:center;min-width:0;flex:1}
+.eq .head .resume{color:var(--muted);font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.eq .opts{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
+.eq .opts input[type=text]{width:auto;min-width:200px;flex:1}
+.eq .sous{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.eq .lien{font-size:.85rem;color:var(--muted);overflow-wrap:anywhere}
+.eq input[type=datetime-local]{padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);font:inherit;color:inherit}
+.btn-plie{min-width:34px}
+.apercu-lien{display:grid;gap:6px;max-width:520px;margin-top:4px}
+.apercu-lien .carte{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+.apercu-lien canvas{display:block;width:100%;height:auto;aspect-ratio:1200/630;background:#fbf7ee}
+.apercu-lien .txt{padding:8px 12px;font-size:.85rem;display:grid;gap:2px}
+.apercu-lien .txt b{font-size:.95rem}
 .savebar{position:sticky;bottom:0;background:var(--bg);padding:12px 0;border-top:1px solid var(--line)}
 
 @media (max-width:1100px){.qcm{grid-template-columns:1fr auto}.qcm .tools{grid-column:1/-1}}
@@ -156,7 +183,7 @@ label.fichier input{position:absolute;width:1px;height:1px;opacity:0;overflow:hi
 <body>
 <section id="login">
   <div class="hero">
-    <div class="logo"><i>Q</i>QCM Admin</div>
+    <div class="logo"><img src="/logo-clair.svg" alt="" width="34" height="34"><span class="nom">Sondage-RK</span><span class="adm">Admin</span></div>
     <div>
       <h2>Vos questionnaires, de la création aux résultats.</h2>
       <ul>
@@ -169,7 +196,7 @@ label.fichier input{position:absolute;width:1px;height:1px;opacity:0;overflow:hi
   </div>
   <div class="panel">
     <div class="card">
-      <div class="logo"><i>Q</i>QCM Admin</div>
+      <div class="logo"><img src="/logo.svg" alt="" width="34" height="34"><span class="nom">Sondage-RK</span><span class="adm">Admin</span></div>
       <h1>Connexion</h1>
       <p class="muted">Utilisez le compte Google autorisé par votre équipe.</p>
       <p class="err" id="lerr" role="alert"></p>
@@ -181,7 +208,7 @@ label.fichier input{position:absolute;width:1px;height:1px;opacity:0;overflow:hi
 
 <div id="app" hidden>
   <aside>
-    <div class="logo"><i>Q</i>QCM Admin</div>
+    <div class="logo"><img src="/logo-clair.svg" alt="" width="34" height="34"><span class="nom">Sondage-RK</span><span class="adm">Admin</span></div>
     <button id="nav-list">QCM</button>
     <button id="nav-team" hidden>Équipe</button>
     <div class="user">
@@ -222,7 +249,9 @@ label.fichier input{position:absolute;width:1px;height:1px;opacity:0;overflow:hi
 
     <div id="v-edit" hidden>
       <div class="box eq"><label class="bloc">Titre du QCM<input type="text" id="e-titre" maxlength="120"></label></div>
+      <div class="box eq" id="e-reglages"></div>
       <div class="box eq" id="e-bilan"></div>
+      <div class="rowx plier"><b>Questions</b><div class="tools"><button class="small" id="e-plier">Tout plier</button><button class="small" id="e-deplier">Tout déplier</button></div></div>
       <div id="e-list"></div>
       <button id="e-add">+ Ajouter une question</button>
       <div class="savebar">
@@ -266,7 +295,8 @@ label.fichier input{position:absolute;width:1px;height:1px;opacity:0;overflow:hi
   <div id="pan-lib">
     <p class="muted" style="margin:0">La bibliothèque de l'équipe, partagée par tous les QCM. Ajoutez des illustrations unDraw, Open Doodles ou les vôtres (SVG, PNG, WebP ou JPG).</p>
     <div class="rowx ajout"><label class="btn small fichier">+ Ajouter des illustrations<input type="file" id="gal-fichiers" accept=".svg,.png,.webp,.jpg,.jpeg,image/svg+xml,image/png,image/webp,image/jpeg" multiple></label>
-      <label>Source <select id="gal-source"><option>unDraw</option><option>Open Doodles</option><option>Autre</option></select></label></div>
+      <label>Source <select id="gal-source"><option>unDraw</option><option>Open Doodles</option><option>Autre</option></select></label>
+      <button class="small" id="gal-doodles" type="button" title="Ajoute les 33 dessins Open Doodles livrés avec le site (ceux déjà présents sont ignorés)">Recharger Open Doodles</button></div>
     <div class="grille lib" id="gal-lib"></div>
   </div>
   <div id="pan-3d" hidden>
@@ -277,8 +307,22 @@ label.fichier input{position:absolute;width:1px;height:1px;opacity:0;overflow:hi
   <div class="apercu"><span id="gal-apercu"></span><p class="muted" id="gal-info" aria-live="polite" style="margin:0"></p></div>
   <div class="rowx"><button id="gal-annuler">Annuler</button><button class="go" id="gal-ok">Choisir</button></div>
 </dialog>
+<dialog id="partage" aria-labelledby="pt-h">
+  <h3 id="pt-h" style="margin:0">Partager</h3>
+  <p class="muted" style="margin:4px 0 0"><b id="pt-titre"></b></p>
+  <p class="lien-partage" id="pt-lien"></p>
+  <div class="choix-partage">
+    <button id="pt-copier" type="button">Copier le lien</button>
+    <button id="pt-voir" type="button">Voir l'affiche A4</button>
+    <button id="pt-pdf" type="button">Télécharger l'affiche (PDF)</button>
+    <button id="pt-png" type="button">Télécharger l'affiche (image)</button>
+  </div>
+  <p class="muted" id="pt-info" style="margin:8px 0 0"></p>
+  <div class="rowx" style="margin-top:12px"><span></span><button id="pt-fermer" type="button">Fermer</button></div>
+</dialog>
 <div id="toast" role="status"></div>
 <script src="/vendor/xlsx.mini.min.js"></script>
+<script src="/apercu.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 let me = null, timer = null, current = "", draft = null;
@@ -319,6 +363,13 @@ function render(d){
 
   const qs = $("qs"); qs.textContent = "";
   if (!d.questions.length){ qs.append(vide("Aucune réponse reçue pour l'instant.", "Partagez le lien du QCM : les résultats apparaîtront ici.")); return; }
+  if (d.commentaires && d.commentaires.length){
+    const box = el("div", "box comm");
+    box.append(el("h3", "", "Zone libre"), el("div", "muted", d.nbCommentaires + " message" + (d.nbCommentaires > 1 ? "s" : "") + (d.nbCommentaires > d.commentaires.length ? " (les " + d.commentaires.length + " plus récents ci-dessous, tous dans le CSV)" : "")));
+    const ul = el("ul", "autres");
+    d.commentaires.forEach(c => { const li = el("li", "", c.texte); li.title = new Date(c.created_at).toLocaleString("fr-FR"); ul.append(li); });
+    box.append(ul); qs.append(box);
+  }
   d.questions.forEach(q => {
     const box = el("div", "box");
     box.append(el("h3", "", q.question));
@@ -402,10 +453,7 @@ function drawList(){
       if (!q.nb_reponses) add("Modifier", () => openEdit(q.slug));
     }
     add("Résultats", () => openRes(q));
-    add("Copier le lien", async () => {
-      try{ await navigator.clipboard.writeText(me.publicUrl + "/q/" + q.slug); toast("Lien copié"); }
-      catch(e){ prompt("Copiez le lien :", me.publicUrl + "/q/" + q.slug); }
-    });
+    add("Partager", () => ouvrirPartage(q));
     if (q.statut !== "actif") add("Activer", () => setStatut(q.slug, "actif"), "go");
     else add("Clôturer", () => setStatut(q.slug, "clos"));
     if (!q.nb_reponses) add("Supprimer", async () => { if (confirm("Supprimer « " + q.titre + " » ?")){ const r = await call("/api/qcm/" + q.slug, {method: "DELETE"}); toast(r.ok ? "QCM supprimé" : "Suppression impossible"); loadList(); } }, "danger");
@@ -413,7 +461,25 @@ function drawList(){
     box.append(row);
   });
 }
+// Menu « Partager » d'un QCM : lien, affiche A4 à voir ou à télécharger.
+function ouvrirPartage(q){
+  const d = $("partage"), lien = me.publicUrl + "/q/" + q.slug;
+  $("pt-titre").textContent = q.titre; $("pt-lien").textContent = lien;
+  const affiche = extra => window.open("/affiche.html?qcm=" + encodeURIComponent(q.slug) + (extra || ""), "_blank", "noopener");
+  $("pt-copier").onclick = async () => {
+    try{ await navigator.clipboard.writeText(lien); toast("Lien copié"); d.close(); }
+    catch(e){ prompt("Copiez le lien :", lien); }
+  };
+  $("pt-voir").onclick = () => { affiche(); d.close(); };
+  $("pt-pdf").onclick = () => { affiche("&telecharger=pdf"); d.close(); };
+  $("pt-png").onclick = () => { affiche("&telecharger=png"); d.close(); };
+  $("pt-fermer").onclick = () => d.close();
+  $("pt-info").textContent = q.statut === "actif" ? "" : "Ce QCM n'est pas encore actif : le lien et le QR code ne marcheront qu'après l'activation.";
+  d.showModal();
+}
+
 async function setStatut(slug, statut){
+  if (statut === "actif"){ const q = items.find(x => x.slug === slug); if (q) await envoyerApercu(slug, q.titre, q.nb_questions); }
   const r = await post("/api/qcm/" + slug + "/statut", {statut});
   toast(r.ok ? (statut === "actif" ? "QCM activé" : "QCM clôturé") : "Action impossible"); loadList();
 }
@@ -448,11 +514,15 @@ let edit = null; // {slug, titre, questions, retour: position dans le test ou nu
 
 async function openEdit(slug, retour = null){
   const qcm = await fetchQcm(slug); if (!qcm) return;
+  const R = qcm.reglages || {};
   edit = {slug, retour, modifie: false, titre: qcm.titre,
+    reglages: {slug, cloture: Number.isFinite(R.cloture) ? R.cloture : null,
+      zoneLibre: {actif: R.zoneLibre?.actif === true, invitation: R.zoneLibre?.invitation || INVITATION}},
     bilan: {actif: qcm.bilan?.actif !== false, profils: (qcm.bilan?.profils || []).map(p => ({...p}))},
-    questions: qcm.questions.map((q, i) => ({...q, options: q.options.join("\n"), liens: q.options.map((_, k) => qcm.bilan?.points?.[i]?.[k] ?? -1)}))};
+    questions: qcm.questions.map((q, i) => ({...q, options: q.options.join("\n"), liens: q.options.map((_, k) => qcm.bilan?.points?.[i]?.[k] ?? -1),
+      reg: regQuestion(R.questions?.[i]), plie: qcm.questions.length > 6}))};
   $("e-titre").value = edit.titre; $("eerr").textContent = "";
-  view("edit"); drawBilan(); drawEdit();
+  view("edit"); drawReglages(); drawBilan(); drawEdit();
   if (retour !== null && retour >= 0) $("e-list").children[retour]?.scrollIntoView({block: "start"});
 }
 const lignes = t => t.split("\n").map(o => o.trim()).filter(Boolean);
@@ -481,11 +551,16 @@ function visuelProfil(p){
 }
 
 // ----- Bibliothèque d'illustrations (table illustrations, servies par le site public) -----
-let biblio = null;
+let biblio = null, importTente = false;
 async function chargerBiblio(force){
   if (biblio && !force) return biblio;
   try{ const r = await call("/api/illustrations"); biblio = r.ok ? await r.json() : []; }catch(e){ biblio = biblio || []; }
+  // Bibliothèque vide : on y charge tout seul la collection Open Doodles livrée avec le site.
+  if (!biblio.length && !importTente){ importTente = true; if (await importerDoodles()) return chargerBiblio(true); }
   return biblio;
+}
+async function importerDoodles(){
+  try{ const r = await call("/api/illustrations/importer", {method: "POST"}); const d = await r.json().catch(() => ({})); return r.ok ? d.ajoutees : 0; }catch(e){ return 0; }
 }
 const b64 = octets => { let t = ""; for (let i = 0; i < octets.length; i += 0x8000) t += String.fromCharCode(...octets.subarray(i, i + 0x8000)); return btoa(t); };
 // Les images PNG/JPG/WebP sont réduites (900 px au plus) et converties en WebP avant l'envoi : plus légères pour les téléphones.
@@ -537,6 +612,7 @@ function choisirVisuel(profil, valider){
     });
     maj();
   };
+  $("gal-doodles").onclick = async () => { info.textContent = "Chargement d'Open Doodles…"; const n = await importerDoodles(); await dessinerLib(true); info.textContent = n ? n + " dessin(s) Open Doodles ajouté(s)." : "Open Doodles est déjà complet dans la bibliothèque."; };
   $("gal-fichiers").value = "";
   $("gal-fichiers").onchange = async e => {
     const fichiers = [...e.target.files]; if (!fichiers.length) return;
@@ -605,7 +681,7 @@ function drawBilan(){
   // Assistant IA : propose les profils et/ou relie les choix (l'administrateur relit et corrige avant d'enregistrer).
   const ia = el("div", "ia"), ligne = el("div", "tools"), st = el("div", "muted");
   const btn = (texte, fn) => { const x = el("button", "small", texte); x.addEventListener("click", fn); return x; };
-  ligne.append(btn("✨ Proposer les profils et les liens", () => demanderIA("tout")), btn("✨ Relier les choix aux profils", () => demanderIA("liens")), btn("État de la roue IA", etatRoue));
+  ligne.append(btn("✨ Proposer les profils et les liens", () => demanderIA("tout")), btn("✨ Relier les choix aux profils", () => demanderIA("liens")), btn("✨ Choisir les illustrations", choisirIllustrationsIA), btn("État de la roue IA", etatRoue));
   st.id = "ia-etat"; st.style.whiteSpace = "pre-line"; st.textContent = edit.iaMsg || "";
   ia.append(el("div", "muted", "Assistant IA : il propose, vous relisez et corrigez avant d'enregistrer."), ligne, st);
   box.append(ia);
@@ -665,6 +741,28 @@ async function demanderIA(mode){
   finally{ boutons.forEach(x => x.disabled = false); }
 }
 
+// L'IA choisit, pour les profils déjà écrits, l'illustration de la bibliothèque qui leur va le mieux.
+async function choisirIllustrationsIA(){
+  const b = edit.bilan;
+  if (!b.profils.length || b.profils.some(p => !p.nom.trim())){ toast("Écrivez d'abord les profils, avec un nom."); return; }
+  const illus = (await chargerBiblio()).slice(0, 80).map(x => ({id: x.id, nom: x.nom}));
+  if (!illus.length){ toast("La bibliothèque d'illustrations est vide."); return; }
+  if (b.profils.some(p => Number.isInteger(p.illustration)) && !confirm("Les illustrations actuelles des profils seront remplacées par le choix de l'IA. Continuer ?")) return;
+  const courant = edit, boutons = document.querySelectorAll("#e-bilan .ia button");
+  boutons.forEach(x => x.disabled = true); messageIA("L'IA choisit les illustrations…");
+  try{
+    const r = await post("/api/ia/bilan", {mode: "illustrations", titre: $("e-titre").value, questions: [], profils: b.profils.map(p => ({nom: p.nom.trim(), texte: p.texte})), illustrations: illus});
+    const d = await r.json().catch(() => ({}));
+    if (edit !== courant) return;
+    if (!r.ok){ messageIA(d.error === "ia_indisponible" ? "L'IA est indisponible pour le moment. Choisissez les illustrations à la main." : "Demande refusée (" + (d.error || r.status) + ")."); return; }
+    let n = 0;
+    b.profils.forEach((p, k) => { const id = d.illustrations?.[k]; if (Number.isInteger(id)){ p.illustration = id; n++; } });
+    messageIA(n + " illustration(s) choisie(s) par " + nomModele(d.modele) + ". Cliquez sur une image pour la changer.");
+    edit.modifie = true; drawBilan();
+  }catch(e){ if (edit === courant) messageIA("Connexion perdue : rien n'a été modifié."); }
+  finally{ boutons.forEach(x => x.disabled = false); }
+}
+
 // Menus « choix → profil » sous une question.
 function drawLiens(box, q){
   box.textContent = "";
@@ -680,17 +778,94 @@ function drawLiens(box, q){
   });
 }
 
+// ----- Réglages du QCM : adresse courte, clôture automatique, zone libre -----
+const INVITATION = "Un dernier mot ? Écrivez ici ce que vous voulez (facultatif).";
+const regQuestion = r => ({aide: r?.aide || "", facultative: r?.facultative === true, autreLibelle: r?.autreLibelle || "", max: Number.isInteger(r?.max) ? r.max : null, melanger: r?.melanger === true});
+const versLocal = ms => { if (!ms) return ""; const d = new Date(ms); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
+function drawReglages(){
+  const box = $("e-reglages"), r = edit.reglages; box.textContent = "";
+  const change = () => { edit.modifie = true; };
+  box.append(el("h3", "", "Réglages du QCM"));
+  // Adresse courte
+  const lAdr = el("label", "bloc", "Adresse courte"), adr = document.createElement("input");
+  adr.type = "text"; adr.value = r.slug; adr.maxLength = 50; adr.setAttribute("autocapitalize", "off"); adr.spellcheck = false;
+  const lien = el("div", "lien");
+  const majLien = () => { lien.textContent = (me?.publicUrl || "") + "/q/" + (r.slug || "…") + (r.slug !== edit.slug ? "  (nouvelle adresse : l'ancienne ne marchera plus)" : ""); };
+  adr.addEventListener("input", () => { adr.value = adr.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"); r.slug = adr.value; majLien(); change(); });
+  lAdr.append(adr); majLien();
+  box.append(lAdr, lien, el("div", "muted", "Lettres minuscules, chiffres et tirets (3 à 50 caractères)."));
+  // Clôture automatique
+  const lClo = el("label", "bloc", "Clôture automatique (facultatif)"), sous = el("div", "sous");
+  const clo = document.createElement("input"); clo.type = "datetime-local"; clo.value = versLocal(r.cloture);
+  const eff = el("button", "small", "Sans date"); eff.type = "button";
+  clo.addEventListener("change", () => { r.cloture = clo.value ? new Date(clo.value).getTime() : null; change(); });
+  eff.addEventListener("click", () => { clo.value = ""; r.cloture = null; change(); });
+  sous.append(clo, eff); lClo.append(sous);
+  box.append(lClo, el("div", "muted", "À cette date et heure (heure de votre appareil), le QCM ne reçoit plus de réponses et passe en « Clos »."));
+  // Zone libre
+  const lz = el("label", ""), cz = document.createElement("input"); cz.type = "checkbox"; cz.checked = r.zoneLibre.actif;
+  lz.append(cz, document.createTextNode("Zone libre à la fin : la personne peut écrire ce qu'elle veut (ne compte pas comme une question)"));
+  const li = el("label", "bloc", "Texte d'invitation"), inv = document.createElement("input");
+  inv.type = "text"; inv.maxLength = 200; inv.value = r.zoneLibre.invitation; inv.placeholder = INVITATION;
+  inv.addEventListener("input", () => { r.zoneLibre.invitation = inv.value; change(); });
+  li.append(inv); li.hidden = !r.zoneLibre.actif;
+  cz.addEventListener("change", () => { r.zoneLibre.actif = cz.checked; li.hidden = !cz.checked; change(); });
+  box.append(lz, li);
+  // Aperçu du lien partagé : l'image est envoyée à l'enregistrement, et de nouveau à l'activation.
+  const ap = el("div", "apercu-lien"); ap.append(el("b", "", "Aperçu du lien partagé (WhatsApp, Facebook…)"),
+    el("div", "muted", "Cette image et ce texte s'affichent quand on partage le lien du sondage. Ils se mettent à jour à l'enregistrement."));
+  const zone = el("div"); zone.id = "apercu-lien"; ap.append(zone); box.append(ap);
+  dessinerApercuEditeur();
+}
+
+// ----- Image d'aperçu du lien partagé (WhatsApp, Facebook…), dessinée par public/apercu.js -----
+const hotePublic = () => { try{ return new URL(me.publicUrl).host; }catch(e){ return ""; } };
+async function envoyerApercu(slug, titre, nbQuestions){
+  if (!window.apercuQcm) return false;
+  try{
+    const cv = await apercuQcm({titre, nbQuestions, hote: hotePublic(), doodle: dessinPour(slug)});
+    const blob = await new Promise(ok => cv.toBlob(ok, "image/jpeg", 0.86));
+    const r = await post("/api/qcm/" + slug + "/apercu", {type: "image/jpeg", data: b64(new Uint8Array(await blob.arrayBuffer()))}, "PUT");
+    return r.ok;
+  }catch(e){ return false; }
+}
+let apercuTimer = 0;
+function dessinerApercuEditeur(){
+  clearTimeout(apercuTimer);
+  apercuTimer = setTimeout(async () => {
+    const box = $("apercu-lien"); if (!box || !edit || !window.apercuQcm) return;
+    const titre = $("e-titre").value.trim() || "Sans titre", n = edit.questions.length;
+    const cv = await apercuQcm({titre, nbQuestions: n, hote: hotePublic(), doodle: dessinPour(edit.reglages.slug)});
+    const carte = el("div", "carte"), txt = el("div", "txt");
+    cv.setAttribute("role", "img"); cv.setAttribute("aria-label", "Image d'aperçu du lien partagé");
+    txt.append(el("span", "muted", hotePublic()), el("b", "", titre), el("span", "muted", n + " questions rapides, 100 % anonyme. Donnez votre avis et découvrez votre profil à la fin."));
+    carte.append(cv, txt); box.replaceChildren(carte);
+  }, 400);
+}
+
+const nouvelleQuestion = () => ({texte: "", multiple: false, autre: false, options: "", liens: [], reg: regQuestion(), plie: false});
 function drawEdit(){
   const list = $("e-list"); list.textContent = "";
   const qs = edit.questions;
   const change = () => { edit.modifie = true; };
   qs.forEach((q, i) => {
-    const box = el("div", "box eq"), head = el("div", "rowx"), acts = el("div", "tools");
-    const add = (txt, fn, off, cls) => { const x = el("button", "small " + (cls || ""), txt); x.disabled = off; x.addEventListener("click", () => { fn(); change(); drawEdit(); }); acts.append(x); };
+    const box = el("div", "box eq"), head = el("div", "head"), acts = el("div", "tools");
+    const add = (txt, fn, off, cls, titre) => { const x = el("button", "small " + (cls || ""), txt); x.disabled = off; if (titre) x.title = titre; x.addEventListener("click", () => { fn(); change(); drawEdit(); }); acts.append(x); };
+    // En-tête : plier/déplier et gestion de la question
+    const titreQ = el("div", "titreQ"), plie = el("button", "small btn-plie", q.plie ? "▸" : "▾");
+    plie.title = q.plie ? "Déplier" : "Plier"; plie.setAttribute("aria-expanded", String(!q.plie)); plie.setAttribute("aria-label", (q.plie ? "Déplier" : "Plier") + " la question " + (i + 1));
+    plie.addEventListener("click", () => { q.plie = !q.plie; drawEdit(); });
+    titreQ.append(plie, el("b", "", "Question " + (i + 1)));
+    if (q.plie) titreQ.append(el("span", "resume", q.texte || "(sans texte)"));
     add("Monter", () => [qs[i - 1], qs[i]] = [qs[i], qs[i - 1]], i === 0);
     add("Descendre", () => [qs[i + 1], qs[i]] = [qs[i], qs[i + 1]], i === qs.length - 1);
+    add("Dupliquer", () => qs.splice(i + 1, 0, {...q, liens: [...q.liens], reg: {...q.reg}, plie: false}), qs.length >= 50, "", "Ajoute une copie juste après");
+    add("Insérer après", () => qs.splice(i + 1, 0, nouvelleQuestion()), qs.length >= 50, "", "Ajoute une question vide juste après");
     add("Supprimer", () => qs.splice(i, 1), qs.length === 1, "danger");
-    head.append(el("b", "", "Question " + (i + 1)), acts);
+    head.append(titreQ, acts);
+    box.append(head);
+    if (q.plie){ list.append(box); return; }
+
     const champ = (titre, tag, cle, hauteur) => {
       const l = el("label", "bloc", titre), c = document.createElement(tag);
       if (tag === "input"){ c.type = "text"; c.maxLength = 300; } else c.rows = hauteur;
@@ -699,24 +874,55 @@ function drawEdit(){
           // Même nombre de lignes : les liens suivent la position (renommage) ; sinon le texte.
           const avant = lignes(q.options), apres = lignes(c.value);
           if (avant.length !== apres.length) q.liens = apres.map(t => q.liens[avant.indexOf(t)] ?? -1);
-          q.options = c.value; drawLiens(liens, q);
+          q.options = c.value; drawLiens(liens, q); majMax();
         } else q[cle] = c.value;
         change();
       });
       l.append(c); return l;
     };
-    const coche = (titre, cle) => {
+    const champReg = (titre, cle, max, aide) => {
+      const l = el("label", "bloc", titre), c = document.createElement("input");
+      c.type = "text"; c.maxLength = max; c.value = q.reg[cle]; if (aide) c.placeholder = aide;
+      c.addEventListener("input", () => { q.reg[cle] = c.value; change(); });
+      l.append(c); return l;
+    };
+    const coche = (titre, get, set, aide) => {
       const l = el("label", "", ""), c = document.createElement("input");
-      c.type = "checkbox"; c.checked = q[cle]; c.addEventListener("change", () => { q[cle] = c.checked; change(); });
+      c.type = "checkbox"; c.checked = get(); if (aide) l.title = aide;
+      c.addEventListener("change", () => { set(c.checked); change(); suite(); });
       l.append(c, document.createTextNode(titre)); return l;
     };
-    const choix = el("div", "tools");
-    choix.append(coche("Plusieurs réponses possibles", "multiple"), coche("Ajouter le choix « Autre »", "autre"));
+    // Nombre maximum de réponses (questions à plusieurs réponses)
+    const lMax = el("label", "", "Au plus "), sMax = document.createElement("select");
+    lMax.append(sMax, document.createTextNode(" réponse(s)"));
+    function majMax(){
+      const n = lignes(q.options).length + (q.autre ? 1 : 0);
+      if (q.reg.max !== null && q.reg.max >= n) q.reg.max = null;
+      sMax.textContent = ""; sMax.append(new Option("sans limite", ""));
+      for (let k = 2; k < n; k++) sMax.append(new Option(String(k), k));
+      sMax.value = q.reg.max ?? ""; lMax.hidden = !q.multiple || n < 3;
+    }
+    sMax.addEventListener("change", () => { q.reg.max = sMax.value ? Number(sMax.value) : null; change(); });
+    const lAutre = champReg("Texte affiché pour « Autre »", "autreLibelle", 60, "Autre (précisez)");
+    function suite(){ majMax(); lAutre.hidden = !q.autre; }
+
+    const opts = el("div", "opts");
+    opts.append(
+      coche("Plusieurs réponses possibles", () => q.multiple, v => q.multiple = v),
+      lMax,
+      coche("Ajouter le choix « Autre »", () => q.autre, v => q.autre = v),
+      coche("Question facultative", () => q.reg.facultative, v => q.reg.facultative = v, "La personne peut passer cette question sans répondre"),
+      coche("Mélanger l'ordre des choix", () => q.reg.melanger, v => q.reg.melanger = v, "Chaque personne voit les choix dans un ordre différent (« Autre » reste en dernier)"));
     const liens = el("div", "liens"); drawLiens(liens, q);
-    box.append(head, champ("Question", "input", "texte"), champ("Choix (un par ligne, 10 maximum)", "textarea", "options", Math.max(3, q.options.split("\n").length + 1)), choix, liens);
+    box.append(champ("Question", "input", "texte"),
+      champReg("Texte d'aide sous la question (facultatif)", "aide", 200, "Ex. : pensez à vos achats du dernier mois"),
+      champ("Choix (un par ligne, 10 maximum)", "textarea", "options", Math.max(3, q.options.split("\n").length + 1)),
+      opts, lAutre, liens);
+    suite();
     list.append(box);
   });
   $("e-add").disabled = qs.length >= 50;
+  dessinerApercuEditeur();
 }
 const perdre = () => !edit || !edit.modifie || confirm("Abandonner les modifications non enregistrées ?");
 function quitEdit(){
@@ -731,8 +937,13 @@ async function saveEdit(){
     return {texte: q.texte.trim(), multiple: q.multiple, autre: q.autre, options};
   });
   const bilan = {actif: edit.bilan.actif, profils: edit.bilan.profils.map(p => ({...p, nom: p.nom.trim()})), points};
+  const r = edit.reglages;
+  const reglages = {cloture: r.cloture, zoneLibre: {actif: r.zoneLibre.actif, invitation: r.zoneLibre.invitation.trim() || INVITATION},
+    questions: edit.questions.map(q => ({...q.reg, aide: q.reg.aide.trim(), autreLibelle: q.reg.autreLibelle.trim()}))};
   const titre = $("e-titre").value.trim();
   let msg = titre ? "" : "Le titre est obligatoire.";
+  if (!msg && !/^[a-z0-9-]{3,50}$/.test(r.slug)) msg = "Adresse courte : 3 à 50 caractères, lettres minuscules, chiffres et tirets.";
+  if (!msg && r.cloture && r.cloture <= Date.now()) msg = "La date de clôture est déjà passée.";
   questions.forEach((q, i) => {
     if (msg) return;
     if (!q.texte) msg = "Question " + (i + 1) + " : le texte est vide.";
@@ -743,15 +954,25 @@ async function saveEdit(){
   $("eerr").textContent = msg; if (msg) return;
   $("e-save").disabled = true;
   try{
-    const r = await post("/api/qcm/" + edit.slug, {titre, questions, bilan}, "PUT");
-    if (!r.ok){ $("eerr").textContent = r.status === 409 ? "Ce QCM n'est plus un brouillon : il ne peut plus être modifié." : "Enregistrement impossible."; return; }
+    const rep = await post("/api/qcm/" + edit.slug, {titre, slug: r.slug, questions, bilan, reglages}, "PUT");
+    const d = await rep.json().catch(() => ({}));
+    if (!rep.ok){
+      $("eerr").textContent = d.error === "adresse_prise" ? "Cette adresse courte est déjà utilisée par un autre QCM."
+        : d.error === "adresse_invalide" ? "Adresse courte invalide."
+        : rep.status === 409 ? "Ce QCM n'est plus un brouillon : il ne peut plus être modifié." : "Enregistrement impossible.";
+      return;
+    }
+    edit.slug = d.slug || edit.slug;
+    await envoyerApercu(edit.slug, titre, questions.length); // image du lien partagé, à jour
     toast("Modifications enregistrées"); quitEdit();
   }catch(e){ $("eerr").textContent = "Connexion perdue : rien n'a été enregistré."; }
   finally{ $("e-save").disabled = false; }
 }
-$("e-titre").addEventListener("input", () => { edit.modifie = true; });
+$("e-titre").addEventListener("input", () => { edit.modifie = true; dessinerApercuEditeur(); });
+$("e-plier").addEventListener("click", () => { edit.questions.forEach(q => q.plie = true); drawEdit(); });
+$("e-deplier").addEventListener("click", () => { edit.questions.forEach(q => q.plie = false); drawEdit(); });
 $("e-add").addEventListener("click", () => {
-  edit.questions.push({texte: "", multiple: false, autre: false, options: "", liens: []}); edit.modifie = true; drawEdit();
+  edit.questions.push(nouvelleQuestion()); edit.modifie = true; drawEdit();
   $("e-list").lastElementChild.scrollIntoView({block: "start"});
 });
 $("e-cancel").addEventListener("click", () => { if (perdre()) quitEdit(); });

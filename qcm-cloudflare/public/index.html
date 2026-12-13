@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Questionnaire clients</title>
+<meta name="description" content="Répondez en 3 minutes et aidez-nous à mieux vous servir.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f2f7f5;--card:#fff;--ink:#12332e;--muted:#58716c;--line:#cfdcd8;--brand:#0f5c55;--brand-ink:#fff;--accent:#e8a317;--sel:#e3f1ee}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1f1c;--card:#142b27;--ink:#e8f2ef;--muted:#9bb5af;--line:#2a4640;--brand:#3fb8a8;--brand-ink:#08201c;--accent:#f0b43a;--sel:#1b3a35}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.5 Figtree,system-ui,sans-serif;min-height:100vh}
+main{max-width:640px;margin:0 auto;padding:20px 16px 48px}
+h1,h2{font-family:"Bricolage Grotesque",Figtree,sans-serif;line-height:1.15;margin:0}
+h1{font-size:2rem;margin-bottom:12px}
+h2{font-size:1.45rem;margin:22px 0 6px}
+p{margin:0 0 14px}
+.muted{color:var(--muted);font-size:.95rem}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin:8px 0 4px}
+.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s}
+.opts{display:grid;gap:10px;margin:18px 0}
+.opt{display:flex;gap:12px;align-items:center;padding:14px 16px;background:var(--card);border:2px solid var(--line);border-radius:10px;cursor:pointer;min-height:56px}
+.opt:has(input:checked){border-color:var(--brand);background:var(--sel)}
+.opt:has(input:focus-visible){outline:3px solid var(--accent);outline-offset:2px}
+.opt input{width:22px;height:22px;accent-color:var(--brand);flex:none}
+.other{width:100%;margin-top:-2px;padding:12px 14px;font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:10px}
+.row{display:flex;gap:10px;margin-top:22px}
+button{font:600 1rem Figtree,sans-serif;padding:14px 22px;border-radius:10px;border:2px solid var(--brand);cursor:pointer;min-height:52px}
+.go{background:var(--brand);color:var(--brand-ink);flex:1}
+.back{background:transparent;color:var(--brand)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.err{color:#b3261e;font-size:.95rem;min-height:1.4em;margin:0}
+@media (prefers-color-scheme:dark){.err{color:#ff8a80}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <section id="intro">
+    <h1>Aidez-nous à mieux vous servir</h1>
+    <p>10 questions, environ 3 minutes. Vos réponses sont anonymes : nous ne demandons ni votre nom ni votre numéro.</p>
+    <div class="row"><button class="go" id="start">Commencer</button></div>
+  </section>
+
+  <section id="quiz" hidden>
+    <div class="muted" id="count" aria-live="polite"></div>
+    <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="10"><i id="fill"></i></div>
+    <h2 id="q" tabindex="-1"></h2>
+    <p class="muted" id="hint"></p>
+    <div class="opts" id="opts"></div>
+    <p class="err" id="err" role="alert"></p>
+    <div class="row">
+      <button class="back" id="prev">Retour</button>
+      <button class="go" id="next">Suivant</button>
+    </div>
+  </section>
+
+  <section id="end" hidden>
+    <h1 id="endTitle">Merci pour vos réponses</h1>
+    <p id="endMsg">Elles nous aident à choisir les services qui vous seront vraiment utiles.</p>
+  </section>
+</main>
+
+<script>
+// ========== À CONFIGURER ==========
+// Adresse qui reçoit les réponses (fonction Cloudflare du même site).
+// Mettez "" pour tester sans serveur : les réponses s'affichent dans la console.
+const ENDPOINT = "/api/submit";
+// ==================================
+
+const Q = [
+ {t:"Quelle est votre tranche d'âge ?",o:["Moins de 18 ans","18 à 25 ans","26 à 35 ans","36 à 50 ans","Plus de 50 ans"]},
+ {t:"Quelle est votre situation ?",o:["Étudiant(e)","Salarié(e)","Entrepreneur ou commerçant(e)","Sans emploi"],other:1},
+ {t:"Dans quelle ville habitez-vous ?",o:["Antsirabe"],other:1,ol:"Autre ville"},
+ {t:"Quels produits achetez-vous le plus souvent ?",h:"Plusieurs réponses possibles.",m:1,o:["Vêtements et chaussures","Téléphones et électronique","Alimentation","Beauté et cosmétiques","Maison et décoration"],other:1},
+ {t:"Où achetez-vous habituellement ?",h:"Plusieurs réponses possibles.",m:1,o:["En boutique","Sur les réseaux sociaux","Sur un site web","Auprès de connaissances"],other:1},
+ {t:"Quel est votre principal problème quand vous achetez ?",o:["Prix trop élevés","Manque de choix","Délais trop longs","Manque de confiance","Difficulté de paiement"],other:1},
+ {t:"Quels services vous seraient les plus utiles ?",h:"Plusieurs réponses possibles.",m:1,o:["Livraison à domicile","Paiement échelonné","Conseil personnalisé","Service après-vente","Formation"],other:1},
+ {t:"Combien seriez-vous prêt(e) à payer pour un service qui résout votre principal problème ?",o:["Moins de 10 000 Ar","10 000 à 50 000 Ar","50 000 à 150 000 Ar","Plus de 150 000 Ar"]},
+ {t:"Par quel canal préférez-vous être contacté(e) ?",o:["WhatsApp","Facebook","Appel","SMS","Email"]},
+ {t:"Seriez-vous intéressé(e) par un nouveau service de notre part ?",o:["Oui, certainement","Peut-être","Non"]}
+];
+const A = Q.map(() => ({sel: [], other: ""}));
+// Identifiant aléatoire de l'appareil (aucune donnée personnelle), pour éviter les réponses multiples
+function store(k, v){ try{ if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); }catch(e){ return null; } }
+function deviceId(){
+  let d = store("qcm_device");
+  if (!d){
+    d = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2));
+    store("qcm_device", d);
+  }
+  return d;
+}
+let i = 0;
+const $ = id => document.getElementById(id);
+
+function show(id){["intro","quiz","end"].forEach(s => $(s).hidden = s !== id)}
+
+function render(){
+  const q = Q[i], a = A[i];
+  $("count").textContent = "Question " + (i+1) + " sur " + Q.length;
+  $("fill").style.width = (i / Q.length * 100) + "%";
+  $("q").textContent = q.t;
+  $("hint").textContent = q.h || "";
+  $("err").textContent = "";
+  const box = $("opts"); box.textContent = "";
+  const type = q.m ? "checkbox" : "radio";
+  const labels = q.other ? q.o.concat("Autre") : q.o;
+  labels.forEach(txt => {
+    const l = document.createElement("label"); l.className = "opt";
+    const inp = document.createElement("input");
+    inp.type = type; inp.name = "q"; inp.value = txt; inp.checked = a.sel.includes(txt);
+    inp.addEventListener("change", () => {
+      if (q.m) a.sel = [...box.querySelectorAll("input:checked")].map(x => x.value);
+      else a.sel = [txt];
+      syncOther();
+    });
+    const s = document.createElement("span"); s.textContent = (txt === "Autre" && q.ol) ? q.ol : txt;
+    l.append(inp, s); box.append(l);
+  });
+  if (q.other){
+    const t = document.createElement("input");
+    t.type = "text"; t.className = "other"; t.id = "other"; t.maxLength = 120;
+    t.placeholder = "Précisez votre réponse"; t.value = a.other;
+    t.addEventListener("input", () => a.other = t.value);
+    box.append(t); syncOther();
+  }
+  $("prev").hidden = i === 0;
+  $("next").textContent = i === Q.length - 1 ? "Envoyer mes réponses" : "Suivant";
+  $("q").focus({preventScroll:true});
+}
+
+function syncOther(){
+  const t = $("other"); if (!t) return;
+  t.hidden = !A[i].sel.includes("Autre");
+}
+
+async function send(){
+  const payload = {
+    deviceId: deviceId(),
+    reponses: Q.map((q, k) => ({
+      question: q.t,
+      choix: A[k].sel,
+      autre: A[k].sel.includes("Autre") ? A[k].other.trim() : ""
+    }))
+  };
+  if (!ENDPOINT){ console.log("Réponses (mode test) :", payload); return "ok"; }
+  try{
+    const r = await fetch(ENDPOINT, {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(payload)});
+    if (r.ok) return "ok";
+    if (r.status === 409) return "deja";
+    if (r.status === 429) return "trop";
+    return "erreur";
+  }catch(e){ return "erreur"; }
+}
+
+function fin(deja){
+  store("qcm_done", "1");
+  if (deja){
+    $("endTitle").textContent = "Vous avez déjà répondu";
+    $("endMsg").textContent = "Une seule réponse par appareil est comptée. Merci de votre participation.";
+  }
+  show("end"); window.scrollTo(0,0);
+}
+
+$("start").addEventListener("click", () => { show("quiz"); render(); });
+$("prev").addEventListener("click", () => { if (i > 0){ i--; render(); } });
+$("next").addEventListener("click", async () => {
+  const a = A[i];
+  if (!a.sel.length){ $("err").textContent = "Choisissez au moins une réponse pour continuer."; return; }
+  if (a.sel.includes("Autre") && !a.other.trim()){ $("err").textContent = "Précisez votre réponse dans le champ « Autre »."; return; }
+  if (i < Q.length - 1){ i++; render(); window.scrollTo(0,0); return; }
+  $("next").disabled = true; $("next").textContent = "Envoi en cours…";
+  const r = await send();
+  $("next").disabled = false;
+  if (r === "ok" || r === "deja"){ $("fill").style.width = "100%"; fin(r === "deja"); return; }
+  $("next").textContent = "Envoyer mes réponses";
+  $("err").textContent = r === "trop"
+    ? "Trop d'envois depuis cette connexion. Réessayez dans une heure."
+    : "L'envoi a échoué. Vérifiez votre connexion et réessayez.";
+});
+
+if (store("qcm_done")) fin(true);
+</script>
+</body>
+</html>

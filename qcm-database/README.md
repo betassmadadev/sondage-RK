@@ -32,3 +32,4 @@ Le fichier 0001 peut ensuite être exécuté sans risque.
 | 0001 | `0001_creation_tables.sql` | Tables `admins` (avec rôle), `questionnaires`, `questions`, `reponses` |
 | 0002 | `0002_bilans.sql` | Table `bilans` (profils et liens choix → profil de chaque QCM) |
 | 0003 | `0003_ia_roue.sql` | Table `ia_roue` : modèles IA mis en pause par la roue de l'administration |
+| 0004 | `0004_illustrations.sql` | Table `illustrations` : bibliothèque d'images des profils (unDraw, Open Doodles…), gardées en BLOB |

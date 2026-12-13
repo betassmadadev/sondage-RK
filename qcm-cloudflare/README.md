@@ -10,3 +10,12 @@ Les QCM sont créés dans l'administration (dossier `qcm-admin`), pas dans ce co
 
 Anti-doublons : identifiant aléatoire par appareil, plus un garde-fou de 10 envois par heure et par connexion (`src/api/submit.js`).
 Les réponses sont vérifiées côté serveur contre les questions et options enregistrées. Aucune adresse IP n'est stockée en clair.
+
+## Bilan de fin (profils)
+Calculé sur l'appareil du visiteur, rien de plus n'est envoyé.
+- **Calcul** : chaque question pèse 1 point ; avec plusieurs réponses, le point est partagé entre les profils choisis. En cas d'égalité, le profil présent dans le plus de questions l'emporte, puis le plus récent. Un second profil s'affiche (« Avec une touche de… ») s'il pèse au moins la moitié du premier.
+- **Graphique** : radar Chart.js à partir de 3 profils, barres pour 2.
+- **Partage** : la carte du profil devient une image (SnapDOM), partagée avec le lien quand le téléphone sait partager des fichiers ; sinon bouton « Enregistrer l'image » et partage du texte.
+- **Illustrations** : l'image choisie dans la bibliothèque de l'administration (`/illustration/<n°>`, lue dans la table `illustrations`) ; à défaut, l'illustration Fluent Emoji 3D de l'emoji du profil (`public/bilan/fluent/`) ; à défaut, l'emoji. Les SVG sont servis avec une politique de sécurité qui bloque tout code.
+- Ces fichiers sont dans `public/bilan/` (voir `LICENCES.txt`) et ne se chargent qu'au moment du bilan, pour garder le questionnaire léger.
+

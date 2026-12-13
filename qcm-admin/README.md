@@ -13,9 +13,19 @@ Cette interface utilise la même base D1 que `qcm-cloudflare`.
 - Secrets : `QCM_SESSION_SECRET` et `QCM_OWNER_EMAIL` dans le Worker ; `GOOGLE_OAUTH_CLIENT_ID` et `GOOGLE_OAUTH_CLIENT_SECRET` dans Cloudflare Secrets Store (voir INSTALLATION.md).
 
 ## Assistant IA (Workers AI)
-Dans l'éditeur d'un brouillon, section « Bilan de fin » : **Proposer les profils et les liens** (l'IA invente 3 à 5 profils et relie chaque choix) ou **Relier les choix aux profils** (profils déjà écrits). L'IA propose, l'administrateur relit et corrige, puis enregistre. Le site public ne change pas : le bilan reste calculé sur l'appareil du visiteur, sans coût IA.
+Dans l'éditeur d'un brouillon, section « Bilan de fin » : **Proposer les profils et les liens** (l'IA invente 3 à 8 profils, selon les questions, et relie chaque choix) ou **Relier les choix aux profils** (profils déjà écrits). L'IA propose, l'administrateur relit et corrige, puis enregistre. Le site public ne change pas : le bilan reste calculé sur l'appareil du visiteur, sans coût IA.
 - `wrangler.toml` : liaison `[ai]` (binding `AI`) et variable `IA_MODELES`.
 - **Roue de modèles** : `IA_MODELES` liste les modèles du plus performant au moins performant. Si l'un échoue (quota, plan payant, saturé, introuvable, trop lent, réponse inutilisable), le suivant prend le relais. Le modèle en échec est mis en pause (table `ia_roue`, migration 0003) et revient seul ensuite. Le bouton « État de la roue IA » affiche l'état de chaque modèle.
 - Quota gratuit : 10 000 neurons par jour, **commun à tous les modèles du compte**, remis à zéro à 00:00 UTC (03:00 à Madagascar). La roue protège des pannes propres à un modèle ; elle ne multiplie pas le quota. Quota épuisé : message avec l'heure de retour, et les liens se font à la main.
 - Certains modèles sont réservés au plan Workers Paid : ils sont sautés automatiquement. Vérifiez les noms dans le catalogue Workers AI et adaptez `IA_MODELES` si besoin (sans toucher au code).
 - Appliquer la migration 0003 avant de déployer (voir `qcm-database/README.md`) ; le code crée aussi la table au besoin.
+
+## Profils du bilan
+- Jusqu'à **8 profils** par QCM.
+- **Illustration** : cliquez sur l'image d'un profil. Deux onglets :
+  - **Vos illustrations** : la bibliothèque de l'équipe, gardée dans la base (table `illustrations`, migration 0004), partagée par tous les QCM. « + Ajouter des illustrations » accepte SVG, PNG, WebP et JPG (1,5 Mo au plus) ; les PNG/JPG/WebP sont réduits à 900 px et convertis en WebP avant l'envoi. Les SVG qui contiennent du code ou des liens externes sont refusés. Le × retire une image (les profils qui l'utilisaient affichent leur emoji).
+  - **Illustrations 3D** : Fluent Emoji, ou n'importe quel emoji collé. L'emoji sert aussi de secours si l'illustration manque.
+- **IA** : en « Proposer les profils et les liens », l'IA reçoit les noms de la bibliothèque et choisit une illustration par profil. Donnez donc des noms parlants aux images (le nom du fichier est repris, modifiable ensuite).
+- Sources conseillées : unDraw (licence libre, sans mention ; couleur réglable sur undraw.co avant téléchargement) et Open Doodles (CC0). Téléchargez les images une à une sur leur site : leurs licences interdisent de reprendre toute la collection.
+- Les fichiers `/bilan/...` et `/illustration/<n°>` viennent du site public par la liaison `SITE_PUBLIC` : rien à copier ici.
+

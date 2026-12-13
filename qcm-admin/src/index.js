@@ -3,6 +3,7 @@
 import { onRequestGet as stats } from "./api/stats.js";
 import { onRequestGet as exporter } from "./api/export.js";
 import { onRequestPost as iaBilan, onRequestGet as iaRoue } from "./api/ia.js";
+import { illustrations } from "./api/illustrations.js";
 
 const enc = new TextEncoder();
 const b64u = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -92,6 +93,10 @@ export default {
       }
       // Mode test : la page du site public elle-même, plus le menu ⋮ (public/test-menu.js).
       if (/^\/q\/[a-z0-9-]{3,50}$/.test(p) && m === "GET") return await pageTest(env, p);
+      // Fichiers du bilan (graphique, partage, illustrations 3D, illustrations de la bibliothèque) : ceux du site public, pour la page de test et l'éditeur.
+      if ((/^\/bilan\/[a-z0-9.\-\/]+$/.test(p) || /^\/illustration\/\d{1,9}$/.test(p)) && !p.includes("..") && (m === "GET" || m === "HEAD")) {
+        return await env.SITE_PUBLIC.fetch("https://site-public" + p, { method: m });
+      }
       return env.ASSETS.fetch(request);
     } catch (e) {
       return json({ error: "serveur" }, 500);
@@ -142,6 +147,10 @@ async function api(request, env, url, s) {
   // Assistant IA (Workers AI) : propositions de profils et de liens, avec roue de modèles.
   if (p === "/api/ia/bilan" && m === "POST") return iaBilan({ request, env });
   if (p === "/api/ia/roue" && m === "GET") return iaRoue({ env });
+
+  // Bibliothèque d'illustrations des profils (table illustrations).
+  const mi = p.match(/^\/api\/illustrations(?:\/(\d{1,9}))?$/);
+  if (mi) return illustrations({ request, env, id: mi[1] ? Number(mi[1]) : null, s });
 
   if (p === "/api/qcm" && m === "GET") {
     return json((await env.DB.prepare(
@@ -207,10 +216,12 @@ async function lireQcm(env, id) {
   return json({ ...q, bilan, questions: results.map(r => ({ texte: r.texte, multiple: !!r.multiple, autre: !!r.autre, options: JSON.parse(r.options) })) });
 }
 
-// Réglage du bilan : au plus 5 profils ; points[question][choix] = numéro du profil, ou -1.
+// Réglage du bilan : au plus 8 profils ; points[question][choix] = numéro du profil, ou -1.
 function nettoyerBilan(b, questions) {
-  const profils = (Array.isArray(b.profils) ? b.profils : []).slice(0, 5).map(p => ({
+  const profils = (Array.isArray(b.profils) ? b.profils : []).slice(0, 8).map(p => ({
     nom: String(p.nom || "").trim().slice(0, 40), emoji: String(p.emoji || "").trim().slice(0, 8), texte: String(p.texte || "").trim().slice(0, 300),
+    // Numéro d'une image de la bibliothèque (table illustrations), sinon l'emoji sert d'image.
+    illustration: Number.isInteger(p.illustration) && p.illustration > 0 ? p.illustration : null,
   }));
   const points = questions.map((q, i) => q.options.map((_, k) => {
     const n = b.points?.[i]?.[k];

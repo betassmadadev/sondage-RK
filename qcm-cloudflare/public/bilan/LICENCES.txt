@@ -1,0 +1,9 @@
+Fichiers du bilan de fin (servis tels quels par le site, sans étape de compilation)
+
+chart.umd.min.js   Chart.js 4.6.3            Licence MIT   https://github.com/chartjs/Chart.js
+snapdom.js         SnapDOM 3.10.0 (@zumer)   Licence MIT   https://github.com/zumerlab/snapdom
+fluent/*.webp      Fluent Emoji 3D de Microsoft (paquet @lobehub/fluent-emoji-3d 1.1.0)
+                   Licence MIT               https://github.com/microsoft/fluentui-emoji
+
+Les illustrations sont renommées d'après les codes Unicode de l'emoji, sans FE0F ni couleur de peau
+(ex. 🧑‍🌾 → 1f9d1-200d-1f33e.webp). fluent/liste.json donne tous les codes disponibles.

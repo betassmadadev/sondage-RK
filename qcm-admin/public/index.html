@@ -1078,7 +1078,11 @@ async function demanderIA(mode){
     if (mode === "tout") b.profils = d.profils.map(p => ({emoji: p.emoji, nom: p.nom, texte: p.texte, illustration: Number.isInteger(p.illustration) ? p.illustration : null}));
     edit.questions.forEach((q, i) => { q.liens = lignes(q.options).map((_, k) => d.points[i]?.[k] ?? -1); });
     const sauts = (d.essais || []).map(e => nomModele(e.modele) + " " + (RAISONS[e.etat] || e.etat));
-    messageIA("Proposition de " + nomModele(d.modele) + (sauts.length ? " (bascule : " + sauts.join(", ") + ")" : "") + ". Relisez et corrigez avant d'enregistrer.");
+    const nbIllus = mode === "tout" ? b.profils.filter(p => Number.isInteger(p.illustration)).length : 0;
+    messageIA("Proposition de " + nomModele(d.modele) + (sauts.length ? " (bascule : " + sauts.join(", ") + ")" : "") + "."
+      + (d.corrige ? " Liens complétés automatiquement pour les profils trop peu reliés." : "")
+      + (nbIllus ? " " + nbIllus + " illustration(s) choisie(s) par le sens." : "")
+      + " Relisez et corrigez avant d'enregistrer.");
     edit.modifie = true; drawBilan(); drawEdit();
   }catch(e){ if (edit === courant) messageIA("Connexion perdue : rien n'a été modifié."); }
   finally{ boutons.forEach(x => x.disabled = false); }
@@ -1100,7 +1104,7 @@ async function choisirIllustrationsIA(){
     if (!r.ok){ messageIA(d.error === "ia_indisponible" ? "L'IA est indisponible pour le moment. Choisissez les illustrations à la main." : "Demande refusée (" + (d.error || r.status) + ")."); return; }
     let n = 0;
     b.profils.forEach((p, k) => { const id = d.illustrations?.[k]; if (Number.isInteger(id)){ p.illustration = id; n++; } });
-    messageIA(n + " illustration(s) choisie(s) par " + nomModele(d.modele) + ". Cliquez sur une image pour la changer.");
+    messageIA(n + " illustration(s) choisie(s) " + (d.methode === "sens" ? "par le sens (rapprochement des descriptions)" : "par " + nomModele(d.modele)) + ". Cliquez sur une image pour la changer.");
     edit.modifie = true; drawBilan();
   }catch(e){ if (edit === courant) messageIA("Connexion perdue : rien n'a été modifié."); }
   finally{ boutons.forEach(x => x.disabled = false); }

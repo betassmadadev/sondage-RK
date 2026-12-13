@@ -63,3 +63,10 @@ Dans l'éditeur d'un brouillon, section « Bilan de fin » : **Proposer les prof
   - « Voir le tableau » sous chaque graphique ; export **Excel** en plus du CSV.
 - Couleurs des graphiques : bleu `#2b5c94` / ambre `#c87510` (clair), `#4f8be0` / `#d4881a` (sombre), validées pour le daltonisme.
 
+## Assistant IA : méthode
+- **Format imposé** : chaque demande part avec un schéma JSON (mode JSON de Workers AI). Un modèle qui ne connaît pas ce réglage est relancé sans ; la réponse est toujours vérifiée (`valider`).
+- **Consignes** : attitudes d'abord, puis profils ; choix d'une même question répartis entre profils ; chaque profil relié à au moins 2 choix dans 2 questions ; choix neutres à -1 ; noms valorisants.
+- **Correction automatique** : si un profil est trop peu relié, un second passage « liens » est fait avec le même modèle, et gardé s'il fait mieux.
+- **Illustrations par le sens** (`src/api/sens.js`) : le modèle d'empreintes `@cf/baai/bge-m3` (multilingue) compare « nom + description » de chaque profil aux noms des images ; chaque profil reçoit l'image la plus proche, sans doublon (seuil 0,30). Les empreintes des images sont gardées dans la table `illustration_vecteurs` (créée par le code). Plus rapide, stable et presque gratuit ; le choix par un grand modèle ne sert qu'en secours.
+- Conseil : des noms d'images parlants (« Méditation, calme intérieur ») donnent de meilleurs choix.
+

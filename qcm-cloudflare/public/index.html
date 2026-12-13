@@ -3,11 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sondage</title>
+<title>Sondage-RK</title>
 <meta name="description" content="Donnez votre avis et découvrez votre bilan.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#1f3a5f">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Figtree:wght@400;600&family=Caveat:wght@700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--bg:#fbf7ee;--card:#fffdf9;--ink:#1d2939;--muted:#6b6a66;--line:#e9e0cd;--brand:#1f3a5f;--brand-ink:#fffdf9;--accent:#d98e1f;--sel:#f8eeda}
 *{box-sizing:border-box}
@@ -34,7 +38,7 @@ button{font:600 1rem Figtree,sans-serif;padding:14px 22px;border-radius:10px;bor
 .opt:hover{border-color:var(--accent)}
 
 /* Bilan de fin */
-#end{text-align:center;padding-top:48px}
+#end{text-align:center;padding-top:20px}
 .wait{padding:30px 0}
 .phrase{min-height:3em;font-size:1.1rem;font-weight:600;color:var(--brand);animation:rise .45s both}
 .wait .t{display:block;max-width:280px;height:10px;margin:0 auto;border-radius:99px;background:var(--sel);overflow:hidden}
@@ -99,8 +103,14 @@ h2:focus{outline:none}
 @media (prefers-reduced-motion:reduce){#quiz h2,#quiz .opt,#quiz .other,.hello>*{animation:none}}
 @media (prefers-reduced-motion:reduce){.chart i,.card,.phrase{animation:none}.chart i:nth-child(odd){transform:scaleY(.6)}.score i{transition:none}}
 
+/* Logo (en haut de chaque écran) */
+.marque{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 6px;color:var(--brand)}
+.marque img{display:block;flex:none}
+.marque span{font-family:Caveat,cursive;font-weight:700;font-size:1.75rem;line-height:1}
+.pied .mini{display:inline-flex;align-items:center;gap:5px;font-family:Caveat,cursive;font-weight:700;font-size:1.15rem;color:var(--brand);vertical-align:middle}
+.pied .mini img{width:20px;height:20px}
 /* Page d'accueil */
-#intro{min-height:calc(100vh - 68px);min-height:calc(100dvh - 68px);display:flex;flex-direction:column;justify-content:center}
+#intro{min-height:calc(100vh - 110px);min-height:calc(100dvh - 110px);display:flex;flex-direction:column;justify-content:center}
 .hello{text-align:center}
 .tag{margin-bottom:10px;color:var(--muted);font-size:.95rem}
 .hello h1{font-size:clamp(1.8rem,6vw,2.5rem);margin-bottom:14px;text-wrap:balance}
@@ -120,6 +130,7 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 </head>
 <body>
 <main>
+  <header class="marque"><img src="/logo.svg" alt="" width="34" height="34"><span>Sondage-RK</span></header>
   <section id="intro">
     <div class="hello">
       <span class="tag">Votre avis compte</span>
@@ -412,7 +423,11 @@ function dessinerBilan(box){
     cv.setAttribute("role", "img");
     cv.setAttribute("aria-label", r.ordre.map(k => r.profils[k].nom + " " + r.pct[k] + " %").join(", "));
     g.append(cv); c.append(g);
-    zoneImage.append(noeud("p", "pied", "Sondage « " + TITRE + " » · " + location.host));
+    // Pied de l'image partagée : le logo, puis le sondage et l'adresse du site.
+    const pied = noeud("p", "pied"), mini = noeud("span", "mini"), ico = noeud("img");
+    ico.src = "/logo.svg"; ico.alt = ""; mini.append(ico, noeud("span", "", "Sondage-RK"));
+    pied.append(mini, document.createElement("br"), document.createTextNode("« " + TITRE + " » · " + location.host));
+    zoneImage.append(pied);
     dessinerGraphique(cv, r);
     partage = "Mon profil : " + p.nom + " (sondage « " + TITRE + " »). Et vous ?";
   } else {
@@ -536,7 +551,7 @@ async function boot(){
     const r = await fetch("/api/q/" + SLUG, {cache: "no-store"});
     if (!r.ok) return fail("Questionnaire indisponible", "Ce questionnaire n'existe pas ou n'est plus ouvert.");
     const d = await r.json();
-    TITRE = d.titre; document.title = TITRE;
+    TITRE = d.titre; document.title = TITRE + " · Sondage-RK";
     BILAN = d.bilan;
     const R = d.reglages || {}, RQ = Array.isArray(R.questions) ? R.questions : [];
     LIBRE = R.zoneLibre && R.zoneLibre.actif ? {invitation: R.zoneLibre.invitation || "Un dernier mot ? Écrivez ici ce que vous voulez."} : null;

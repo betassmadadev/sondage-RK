@@ -24,3 +24,9 @@ Calculé sur l'appareil du visiteur, rien de plus n'est envoyé.
 - Questions facultatives, nombre maximum de réponses, texte de « Autre », choix mélangés, texte d'aide : appliqués sur la page et vérifiés dans `src/api/submit.js`.
 - Zone libre : écran « Pour finir » après la dernière question ; le texte part dans `commentaire` et va dans la table `commentaires`, pas dans les réponses aux questions.
 
+## Logo (Sondage-RK)
+Piste « la case qui déborde », dessinée à la main, bleu nuit #1f3a5f et ambre #d98e1f ; nom en Caveat.
+- `public/logo.svg` (sur fond clair), `public/logo-clair.svg` (sur fond foncé), `public/favicon.svg` (icône d'onglet),
+  `public/favicon-32.png` et `public/apple-touch-icon.png` (180 px, écran d'accueil des téléphones). Les mêmes fichiers sont dans `qcm-admin/public/`.
+- Affiché en haut de chaque écran du questionnaire et dans le pied de l'image partagée du bilan.
+

@@ -4,10 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Administration des QCM</title>
+<title>Sondage-RK · Administration</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#1f3a5f">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Caveat:wght@700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f5f7fb;--card:#fff;--ink:#172033;--muted:#667085;--line:#e4e7ee;--brand:#3b5bdb;--brand-ink:#fff;--soft:#eef2ff;--side:#111a2e;--side-ink:#aab4cc;--ok:#087443;--ok-bg:#e3f6ec;--warn:#93590c;--warn-bg:#fdf1da;--bad:#b42318;--shadow:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08)}
 @media (prefers-color-scheme:dark){:root{--bg:#0c111d;--card:#151c2c;--ink:#e8ecf5;--muted:#98a2b8;--line:#273047;--brand:#7c93ff;--brand-ink:#0c111d;--soft:#1e2745;--side:#090d17;--side-ink:#98a2b8;--ok:#6ce0a4;--ok-bg:#12352a;--warn:#f5c264;--warn-bg:#3a2d12;--bad:#ff9b91;--shadow:none}}
@@ -57,7 +61,9 @@ input[type=email],input[type=search]{width:100%;min-height:40px;padding:8px 12px
 #app{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
 aside{background:var(--side);color:var(--side-ink);padding:22px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
 .logo{display:flex;align-items:center;gap:10px;color:#fff;font-weight:700;padding:0 8px 22px}
-.logo i{font-style:normal;background:var(--brand);color:var(--brand-ink);border-radius:8px;width:32px;height:32px;display:grid;place-items:center}
+.logo img{flex:none;display:block}
+.logo .nom{font-family:Caveat,cursive;font-size:1.7rem;font-weight:700;letter-spacing:.3px;line-height:1}
+.logo .adm{font-size:.7rem;font-weight:600;text-transform:uppercase;letter-spacing:.08em;opacity:.7;margin-top:4px}
 aside button{justify-content:flex-start;background:transparent;border-color:transparent;color:var(--side-ink)}
 aside button:hover{color:#fff;border-color:transparent;background:rgba(255,255,255,.07)}
 aside button.on{background:rgba(255,255,255,.12);color:#fff}
@@ -167,7 +173,7 @@ label.fichier input{position:absolute;width:1px;height:1px;opacity:0;overflow:hi
 <body>
 <section id="login">
   <div class="hero">
-    <div class="logo"><i>Q</i>QCM Admin</div>
+    <div class="logo"><img src="/logo-clair.svg" alt="" width="34" height="34"><span class="nom">Sondage-RK</span><span class="adm">Admin</span></div>
     <div>
       <h2>Vos questionnaires, de la création aux résultats.</h2>
       <ul>
@@ -180,7 +186,7 @@ label.fichier input{position:absolute;width:1px;height:1px;opacity:0;overflow:hi
   </div>
   <div class="panel">
     <div class="card">
-      <div class="logo"><i>Q</i>QCM Admin</div>
+      <div class="logo"><img src="/logo.svg" alt="" width="34" height="34"><span class="nom">Sondage-RK</span><span class="adm">Admin</span></div>
       <h1>Connexion</h1>
       <p class="muted">Utilisez le compte Google autorisé par votre équipe.</p>
       <p class="err" id="lerr" role="alert"></p>
@@ -192,7 +198,7 @@ label.fichier input{position:absolute;width:1px;height:1px;opacity:0;overflow:hi
 
 <div id="app" hidden>
   <aside>
-    <div class="logo"><i>Q</i>QCM Admin</div>
+    <div class="logo"><img src="/logo-clair.svg" alt="" width="34" height="34"><span class="nom">Sondage-RK</span><span class="adm">Admin</span></div>
     <button id="nav-list">QCM</button>
     <button id="nav-team" hidden>Équipe</button>
     <div class="user">

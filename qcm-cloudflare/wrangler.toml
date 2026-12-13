@@ -1,4 +1,4 @@
-name = "qcm-marche"
+name = "qcm-rk"
 main = "src/index.js"
 compatibility_date = "2025-09-01"
 
@@ -8,5 +8,5 @@ binding = "ASSETS"
 
 [[d1_databases]]
 binding = "DB"
-database_name = "qcm-marche"
-database_id = "REMPLACEZ-PAR-L-ID-DE-VOTRE-BASE"
+database_name = "qcm-etudemarcher"
+database_id = "31706fbe-279c-4ee1-8621-89a87326b4a1"

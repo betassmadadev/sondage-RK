@@ -6,6 +6,11 @@ compatibility_date = "2025-09-01"
 directory = "./public"
 binding = "ASSETS"
 
+# Lien direct vers le Worker du site public : la page de test affiche sa page, toujours à jour.
+[[services]]
+binding = "SITE_PUBLIC"
+service = "qcm-rk"
+
 [vars]
 # Adresse du site public (pour afficher le lien de chaque QCM). Sans "/" final.
 PUBLIC_URL = "https://qcm-rk.beta-ssmadadev.workers.dev"

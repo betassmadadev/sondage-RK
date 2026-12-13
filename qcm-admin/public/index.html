@@ -105,6 +105,14 @@ main>header{margin-bottom:22px}
 #toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,12px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:8px;opacity:0;pointer-events:none;transition:.2s}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 
+/* Éditeur */
+input[type=text],textarea{width:100%;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);font:inherit;color:inherit}
+textarea{resize:vertical}
+.eq{margin-bottom:12px;display:grid;gap:10px}
+.eq label{display:flex;gap:6px;align-items:center}
+.eq label.bloc{display:grid}
+.savebar{position:sticky;bottom:0;background:var(--bg);padding:12px 0;border-top:1px solid var(--line)}
+
 @media (max-width:1100px){.qcm{grid-template-columns:1fr auto}.qcm .tools{grid-column:1/-1}}
 @media (max-width:760px){
   #app{display:block}
@@ -178,6 +186,16 @@ main>header{margin-bottom:22px}
         <div id="prev" class="prev"></div>
         <p class="err" id="nerr" role="alert"></p>
         <div class="rowx"><button id="cancel">Annuler</button><button class="go" id="create" disabled>Créer le QCM (brouillon)</button></div>
+      </div>
+    </div>
+
+    <div id="v-edit" hidden>
+      <div class="box eq"><label class="bloc">Titre du QCM<input type="text" id="e-titre" maxlength="120"></label></div>
+      <div id="e-list"></div>
+      <button id="e-add">+ Ajouter une question</button>
+      <div class="savebar">
+        <p class="err" id="eerr" role="alert"></p>
+        <div class="rowx"><button id="e-cancel">Annuler</button><button class="go" id="e-save">Enregistrer les modifications</button></div>
       </div>
     </div>
 
@@ -278,8 +296,8 @@ async function call(path, opt = {}){
   return r;
 }
 const post = (path, body, method = "POST") => call(path, {method, body: JSON.stringify(body)});
-const VIEWS = ["list", "new", "team", "res"];
-const TITRES = {list: "Tableau de bord", new: "Nouveau QCM", team: "Équipe", res: "Résultats"};
+const VIEWS = ["list", "new", "team", "res", "edit"];
+const TITRES = {list: "Tableau de bord", new: "Nouveau QCM", team: "Équipe", res: "Résultats", edit: "Modifier le QCM"};
 function view(v){
   clearInterval(timer); VIEWS.forEach(x => $("v-" + x).hidden = x !== v);
   $("titre").textContent = TITRES[v];
@@ -297,8 +315,11 @@ async function init(){
   $("login").hidden = true; $("app").hidden = false;
   $("who").textContent = me.email; $("role").textContent = me.role === "owner" ? "Super admin" : "Administrateur"; $("ava").textContent = me.email[0].toUpperCase();
   $("nav-team").hidden = me.role !== "owner";
+  const p = new URLSearchParams(location.search), slug = p.get("modifier");
   history.replaceState(null, "", "/");
-  loadList();
+  await loadList();
+  // Retour depuis la page de test : ouvrir l'éditeur sur la question affichée.
+  if (slug) openEdit(slug, Number(p.get("q") ?? -1));
 }
 
 let items = [], filtre = "tous";
@@ -327,6 +348,10 @@ function drawList(){
     nums.append(el("span", "", q.nb_questions + " question" + (q.nb_questions > 1 ? "s" : "")), el("span", "", q.nb_reponses + " réponse" + (q.nb_reponses > 1 ? "s" : "")));
     const acts = el("div", "tools");
     const add = (txt, fn, cls) => { const x = el("button", "small " + (cls || ""), txt); x.addEventListener("click", fn); acts.append(x); };
+    if (q.statut === "brouillon"){
+      add("Tester", () => openTest(q.slug));
+      if (!q.nb_reponses) add("Modifier", () => openEdit(q.slug));
+    }
     add("Résultats", () => openRes(q));
     add("Copier le lien", async () => {
       try{ await navigator.clipboard.writeText(me.publicUrl + "/q/" + q.slug); toast("Lien copié"); }
@@ -359,6 +384,89 @@ function openRes(q){
   current = q.slug; $("rt").textContent = q.titre; view("res"); loadRes();
   timer = setInterval(() => { if (!document.hidden) loadRes(); }, 10000);
 }
+
+// La simulation affiche la page du site public (voir pageTest dans src/index.js).
+function openTest(slug, position = -1){ location.href = "/q/" + slug + "?" + new URLSearchParams({q: position}); }
+
+async function fetchQcm(slug){
+  const r = await call("/api/qcm/" + slug);
+  if (!r.ok){ toast("Chargement impossible"); return null; }
+  return r.json();
+}
+
+// ===== Éditeur d'un brouillon =====
+let edit = null; // {slug, titre, questions, retour: position dans le test ou null, modifie}
+
+async function openEdit(slug, retour = null){
+  const qcm = await fetchQcm(slug); if (!qcm) return;
+  edit = {slug, retour, modifie: false, titre: qcm.titre,
+    questions: qcm.questions.map(q => ({...q, options: q.options.join("\n")}))};
+  $("e-titre").value = edit.titre; $("eerr").textContent = "";
+  view("edit"); drawEdit();
+  if (retour !== null && retour >= 0) $("e-list").children[retour]?.scrollIntoView({block: "start"});
+}
+function drawEdit(){
+  const list = $("e-list"); list.textContent = "";
+  const qs = edit.questions;
+  const change = () => { edit.modifie = true; };
+  qs.forEach((q, i) => {
+    const box = el("div", "box eq"), head = el("div", "rowx"), acts = el("div", "tools");
+    const add = (txt, fn, off, cls) => { const x = el("button", "small " + (cls || ""), txt); x.disabled = off; x.addEventListener("click", () => { fn(); change(); drawEdit(); }); acts.append(x); };
+    add("Monter", () => [qs[i - 1], qs[i]] = [qs[i], qs[i - 1]], i === 0);
+    add("Descendre", () => [qs[i + 1], qs[i]] = [qs[i], qs[i + 1]], i === qs.length - 1);
+    add("Supprimer", () => qs.splice(i, 1), qs.length === 1, "danger");
+    head.append(el("b", "", "Question " + (i + 1)), acts);
+    const champ = (titre, tag, cle, lignes) => {
+      const l = el("label", "bloc", titre), c = document.createElement(tag);
+      if (tag === "input"){ c.type = "text"; c.maxLength = 300; } else c.rows = lignes;
+      c.value = q[cle]; c.addEventListener("input", () => { q[cle] = c.value; change(); });
+      l.append(c); return l;
+    };
+    const coche = (titre, cle) => {
+      const l = el("label", "", ""), c = document.createElement("input");
+      c.type = "checkbox"; c.checked = q[cle]; c.addEventListener("change", () => { q[cle] = c.checked; change(); });
+      l.append(c, document.createTextNode(titre)); return l;
+    };
+    const choix = el("div", "tools");
+    choix.append(coche("Plusieurs réponses possibles", "multiple"), coche("Ajouter le choix « Autre »", "autre"));
+    box.append(head, champ("Question", "input", "texte"), champ("Choix (un par ligne, 10 maximum)", "textarea", "options", Math.max(3, q.options.split("\n").length + 1)), choix);
+    list.append(box);
+  });
+  $("e-add").disabled = qs.length >= 50;
+}
+const perdre = () => !edit || !edit.modifie || confirm("Abandonner les modifications non enregistrées ?");
+function quitEdit(){
+  const {slug, retour} = edit; edit = null;
+  if (retour === null) loadList(); else openTest(slug, retour);
+}
+async function saveEdit(){
+  const questions = edit.questions.map(q => ({texte: q.texte.trim(), multiple: q.multiple, autre: q.autre,
+    options: [...new Set(q.options.split("\n").map(o => o.trim()).filter(Boolean))]}));
+  const titre = $("e-titre").value.trim();
+  let msg = titre ? "" : "Le titre est obligatoire.";
+  questions.forEach((q, i) => {
+    if (msg) return;
+    if (!q.texte) msg = "Question " + (i + 1) + " : le texte est vide.";
+    else if (q.options.length + (q.autre ? 1 : 0) < 2) msg = "Question " + (i + 1) + " : au moins 2 choix sont nécessaires.";
+    else if (q.options.length > 10) msg = "Question " + (i + 1) + " : 10 choix maximum.";
+  });
+  $("eerr").textContent = msg; if (msg) return;
+  $("e-save").disabled = true;
+  try{
+    const r = await post("/api/qcm/" + edit.slug, {titre, questions}, "PUT");
+    if (!r.ok){ $("eerr").textContent = r.status === 409 ? "Ce QCM n'est plus un brouillon : il ne peut plus être modifié." : "Enregistrement impossible."; return; }
+    toast("Modifications enregistrées"); quitEdit();
+  }catch(e){ $("eerr").textContent = "Connexion perdue : rien n'a été enregistré."; }
+  finally{ $("e-save").disabled = false; }
+}
+$("e-titre").addEventListener("input", () => { edit.modifie = true; });
+$("e-add").addEventListener("click", () => {
+  edit.questions.push({texte: "", multiple: false, autre: false, options: ""}); edit.modifie = true; drawEdit();
+  $("e-list").lastElementChild.scrollIntoView({block: "start"});
+});
+$("e-cancel").addEventListener("click", () => { if (perdre()) quitEdit(); });
+$("e-save").addEventListener("click", saveEdit);
+window.addEventListener("beforeunload", e => { if (edit && edit.modifie) e.preventDefault(); });
 
 function parseXlsx(wb){
   const errs = [], info = wb.Sheets["Informations"], qs = wb.Sheets["Questions"];
@@ -428,8 +536,9 @@ $("add").addEventListener("click", async () => {
 });
 
 $("out").addEventListener("click", async () => { await post("/auth/logout", {}); location.reload(); });
-$("nav-list").addEventListener("click", loadList);
-$("nav-team").addEventListener("click", loadTeam);
+const naviguer = fn => () => { if (!perdre()) return; edit = null; fn(); };
+$("nav-list").addEventListener("click", naviguer(loadList));
+$("nav-team").addEventListener("click", naviguer(loadTeam));
 $("new").addEventListener("click", () => { view("new"); $("file").value = ""; $("prev").textContent = ""; $("nerr").textContent = ""; $("create").disabled = true; });
 $("cancel").addEventListener("click", loadList);
 $("back").addEventListener("click", loadList);

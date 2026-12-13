@@ -89,12 +89,22 @@ export default {
         if (!row) return json({ error: "non_connecte" }, 401);
         return await api(request, env, url, { ...s, role: row.role });
       }
+      // Mode test : la page du site public elle-même, plus le menu ⋮ (public/test-menu.js).
+      if (/^\/q\/[a-z0-9-]{3,50}$/.test(p) && m === "GET") return await pageTest(env, p);
       return env.ASSETS.fetch(request);
     } catch (e) {
       return json({ error: "serveur" }, 500);
     }
   },
 };
+
+async function pageTest(env, chemin) {
+  // La requête ne transmet ni cookie ni session au site public.
+  const r = await env.SITE_PUBLIC.fetch("https://site-public" + chemin);
+  if (!r.ok) return new Response("Page publique indisponible.", { status: 502 });
+  const html = (await r.text()).replace(/<head[^>]*>/i, '$&<script src="/test-menu.js"></script>');
+  return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
+}
 
 async function api(request, env, url, s) {
   const p = url.pathname, m = request.method, owner = s.role === "owner";
@@ -149,6 +159,9 @@ async function api(request, env, url, s) {
       await env.DB.prepare("UPDATE questionnaires SET statut = ? WHERE id = ?").bind(b.statut, q.id).run();
       return json({ ok: true });
     }
+    // Lecture des questions (simulation et éditeur) : aucune écriture.
+    if (!mm[2] && m === "GET") return lireQcm(env, q.id);
+    if (!mm[2] && m === "PUT") return modifierQcm(request, env, q.id);
     if (!mm[2] && m === "DELETE") {
       const { n } = await env.DB.prepare("SELECT COUNT(*) AS n FROM reponses WHERE questionnaire_id = ?").bind(q.id).first();
       if (n > 0) return json({ error: "a_des_reponses" }, 409);
@@ -162,18 +175,52 @@ async function api(request, env, url, s) {
   return json({ error: "introuvable" }, 404);
 }
 
-async function createQcm(request, env, s) {
-  const b = (await request.json().catch(() => null)) || {};
-  const titre = String(b.titre || "").trim().slice(0, 120), slug = String(b.slug || "").trim();
-  const qs = Array.isArray(b.questions) ? b.questions : [];
-  if (!titre || !/^[a-z0-9-]{3,50}$/.test(slug) || qs.length < 1 || qs.length > 50) return json({ error: "donnees_invalides" }, 400);
+// Valide et nettoie les questions reçues (création et modification).
+function nettoyer(qs) {
+  if (!Array.isArray(qs) || qs.length < 1 || qs.length > 50) return { erreur: json({ error: "donnees_invalides" }, 400) };
   const clean = [];
   for (const q of qs) {
     const texte = String(q.texte || "").trim().slice(0, 300);
     const options = [...new Set((Array.isArray(q.options) ? q.options : []).map(o => String(o).trim().slice(0, 100)).filter(Boolean))].slice(0, 10);
-    if (!texte || options.length + (q.autre ? 1 : 0) < 2) return json({ error: "question_invalide", texte }, 400);
+    if (!texte || options.length + (q.autre ? 1 : 0) < 2) return { erreur: json({ error: "question_invalide", texte }, 400) };
     clean.push({ texte, multiple: q.multiple ? 1 : 0, autre: q.autre ? 1 : 0, options });
   }
+  return { clean };
+}
+
+async function lireQcm(env, id) {
+  const q = await env.DB.prepare("SELECT slug, titre, statut FROM questionnaires WHERE id = ?").bind(id).first();
+  const { results } = await env.DB
+    .prepare("SELECT texte, multiple, autre, options FROM questions WHERE questionnaire_id = ? ORDER BY position")
+    .bind(id).all();
+  return json({ ...q, questions: results.map(r => ({ texte: r.texte, multiple: !!r.multiple, autre: !!r.autre, options: JSON.parse(r.options) })) });
+}
+
+// Seul un brouillon sans réponse peut être modifié. L'adresse (slug) ne change pas.
+async function modifierQcm(request, env, id) {
+  const b = (await request.json().catch(() => null)) || {};
+  const titre = String(b.titre || "").trim().slice(0, 120);
+  if (!titre) return json({ error: "donnees_invalides" }, 400);
+  const { clean, erreur } = nettoyer(b.questions);
+  if (erreur) return erreur;
+  const libre = "EXISTS (SELECT 1 FROM questionnaires WHERE id = ? AND statut = 'brouillon') AND NOT EXISTS (SELECT 1 FROM reponses WHERE questionnaire_id = ?)";
+  if (!(await env.DB.prepare("SELECT 1 WHERE " + libre).bind(id, id).first())) return json({ error: "non_modifiable" }, 409);
+  await env.DB.batch([
+    env.DB.prepare("UPDATE questionnaires SET titre = ? WHERE id = ? AND " + libre).bind(titre, id, id, id),
+    env.DB.prepare("DELETE FROM questions WHERE questionnaire_id = ? AND " + libre).bind(id, id, id),
+    ...clean.map((q, i) => env.DB.prepare(
+      "INSERT INTO questions (questionnaire_id, position, texte, multiple, autre, options) SELECT ?, ?, ?, ?, ?, ? WHERE " + libre
+    ).bind(id, i, q.texte, q.multiple, q.autre, JSON.stringify(q.options), id, id)),
+  ]);
+  return json({ ok: true });
+}
+
+async function createQcm(request, env, s) {
+  const b = (await request.json().catch(() => null)) || {};
+  const titre = String(b.titre || "").trim().slice(0, 120), slug = String(b.slug || "").trim();
+  if (!titre || !/^[a-z0-9-]{3,50}$/.test(slug)) return json({ error: "donnees_invalides" }, 400);
+  const { clean, erreur } = nettoyer(b.questions);
+  if (erreur) return erreur;
   if (await env.DB.prepare("SELECT 1 FROM questionnaires WHERE slug = ?").bind(slug).first()) return json({ error: "adresse_prise" }, 409);
   await env.DB.batch([
     env.DB.prepare("INSERT INTO questionnaires (slug, titre, statut, created_by, created_at) VALUES (?, ?, 'brouillon', ?, ?)").bind(slug, titre, s.email, Date.now()),

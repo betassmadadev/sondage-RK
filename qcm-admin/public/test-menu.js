@@ -43,6 +43,7 @@
 
     document.head.insertAdjacentHTML("beforeend", `<style>
 #tm{position:fixed;top:10px;right:10px;z-index:10}
+#share{right:60px}
 #tm button{font:600 .95rem system-ui,sans-serif;color:var(--ink,#12332e);background:var(--card,#fff);border:1px solid var(--line,#cfdcd8);border-radius:10px;min-height:44px;padding:8px 14px;cursor:pointer}
 #tm #tm-dots{width:44px;padding:0;font-size:1.4rem}
 #tm-items{position:absolute;top:50px;right:0;width:260px;padding:6px;display:grid;gap:4px;background:var(--card,#fff);color:var(--ink,#12332e);border:1px solid var(--line,#cfdcd8);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
@@ -51,7 +52,7 @@
 #tm #tm-items button:hover{background:var(--sel,#e3f1ee)}
 #tm-items p{margin:0;padding:8px 14px;font:.85rem system-ui,sans-serif;opacity:.75}
 #tm-frame{display:block;width:390px;max-width:100%;height:min(800px,calc(100vh - 32px));margin:16px auto;border:10px solid #05070d;border-radius:36px}
-@media (max-width:600px){#tm{top:2px;right:2px}#tm #tm-dots{width:36px;min-height:36px;background:transparent;border-color:transparent}#tm #tm-view{display:none}}
+@media (max-width:600px){#share{right:46px}#tm{top:2px;right:2px}#tm #tm-dots{width:36px;min-height:36px;background:transparent;border-color:transparent}#tm #tm-view{display:none}}
 </style>`);
     document.body.insertAdjacentHTML("beforeend", `<div id="tm">
   <button id="tm-dots" aria-label="Options du mode test" aria-expanded="false">⋮</button>

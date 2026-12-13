@@ -111,6 +111,11 @@ textarea{resize:vertical}
 .eq{margin-bottom:12px;display:grid;gap:10px}
 .eq label{display:flex;gap:6px;align-items:center}
 .eq label.bloc{display:grid}
+.liens{display:grid;gap:6px}
+.liens div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,220px);gap:10px;align-items:center}
+select{min-height:36px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);font:inherit;color:inherit}
+.profil{display:grid;grid-template-columns:70px minmax(0,1fr) auto;gap:8px}
+.profil input:last-of-type{grid-column:1/-1}
 .savebar{position:sticky;bottom:0;background:var(--bg);padding:12px 0;border-top:1px solid var(--line)}
 
 @media (max-width:1100px){.qcm{grid-template-columns:1fr auto}.qcm .tools{grid-column:1/-1}}
@@ -191,6 +196,7 @@ textarea{resize:vertical}
 
     <div id="v-edit" hidden>
       <div class="box eq"><label class="bloc">Titre du QCM<input type="text" id="e-titre" maxlength="120"></label></div>
+      <div class="box eq" id="e-bilan"></div>
       <div id="e-list"></div>
       <button id="e-add">+ Ajouter une question</button>
       <div class="savebar">
@@ -400,11 +406,58 @@ let edit = null; // {slug, titre, questions, retour: position dans le test ou nu
 async function openEdit(slug, retour = null){
   const qcm = await fetchQcm(slug); if (!qcm) return;
   edit = {slug, retour, modifie: false, titre: qcm.titre,
-    questions: qcm.questions.map(q => ({...q, options: q.options.join("\n")}))};
+    bilan: {actif: qcm.bilan?.actif !== false, profils: (qcm.bilan?.profils || []).map(p => ({...p}))},
+    questions: qcm.questions.map((q, i) => ({...q, options: q.options.join("\n"), liens: q.options.map((_, k) => qcm.bilan?.points?.[i]?.[k] ?? -1)}))};
   $("e-titre").value = edit.titre; $("eerr").textContent = "";
-  view("edit"); drawEdit();
+  view("edit"); drawBilan(); drawEdit();
   if (retour !== null && retour >= 0) $("e-list").children[retour]?.scrollIntoView({block: "start"});
 }
+const lignes = t => t.split("\n").map(o => o.trim()).filter(Boolean);
+const nomProfil = k => edit.bilan.profils[k].nom || "Profil " + (k + 1);
+
+function drawBilan(){
+  const box = $("e-bilan"), b = edit.bilan; box.textContent = "";
+  const l = el("label", ""), c = document.createElement("input");
+  c.type = "checkbox"; c.checked = b.actif; c.addEventListener("change", () => { b.actif = c.checked; edit.modifie = true; drawBilan(); drawEdit(); });
+  l.append(c, document.createTextNode("Afficher un bilan à la fin"));
+  box.append(el("h3", "", "Bilan de fin"), l);
+  if (!b.actif) return;
+  box.append(el("div", "muted", "Sans profil, la personne voit le récapitulatif de ses réponses. Avec des profils, reliez les choix de chaque question à l'un d'eux."));
+  b.profils.forEach((p, k) => {
+    const row = el("div", "profil");
+    const champ = (cle, aide, max) => {
+      const x = document.createElement("input"); x.type = "text"; x.value = p[cle]; x.placeholder = aide; x.maxLength = max; x.setAttribute("aria-label", aide);
+      x.addEventListener("input", () => { p[cle] = x.value; edit.modifie = true; if (cle === "nom") document.querySelectorAll('option[data-p="' + k + '"]').forEach(o => o.textContent = nomProfil(k)); });
+      return x;
+    };
+    const del = el("button", "small danger", "Retirer");
+    del.addEventListener("click", () => {
+      b.profils.splice(k, 1); edit.modifie = true;
+      edit.questions.forEach(q => q.liens = q.liens.map(n => n === k ? -1 : n > k ? n - 1 : n));
+      drawBilan(); drawEdit();
+    });
+    row.append(champ("emoji", "Emoji", 8), champ("nom", "Nom du profil", 40), del, champ("texte", "Description affichée à la personne", 300));
+    box.append(row);
+  });
+  const add = el("button", "", "+ Ajouter un profil"); add.disabled = b.profils.length >= 5;
+  add.addEventListener("click", () => { b.profils.push({nom: "", emoji: "", texte: ""}); edit.modifie = true; drawBilan(); drawEdit(); });
+  box.append(add);
+}
+// Menus « choix → profil » sous une question.
+function drawLiens(box, q){
+  box.textContent = "";
+  if (!edit.bilan.actif || !edit.bilan.profils.length) return;
+  box.append(el("span", "muted", "Profil de chaque choix"));
+  lignes(q.options).forEach((texte, k) => {
+    const row = el("div"), s = document.createElement("select"); s.setAttribute("aria-label", "Profil pour " + texte);
+    s.append(new Option("Aucun", -1));
+    edit.bilan.profils.forEach((_, n) => { const o = new Option(nomProfil(n), n); o.dataset.p = n; s.append(o); });
+    s.value = q.liens[k] ?? -1;
+    s.addEventListener("change", () => { q.liens[k] = Number(s.value); edit.modifie = true; });
+    row.append(el("span", "", texte), s); box.append(row);
+  });
+}
+
 function drawEdit(){
   const list = $("e-list"); list.textContent = "";
   const qs = edit.questions;
@@ -416,10 +469,18 @@ function drawEdit(){
     add("Descendre", () => [qs[i + 1], qs[i]] = [qs[i], qs[i + 1]], i === qs.length - 1);
     add("Supprimer", () => qs.splice(i, 1), qs.length === 1, "danger");
     head.append(el("b", "", "Question " + (i + 1)), acts);
-    const champ = (titre, tag, cle, lignes) => {
+    const champ = (titre, tag, cle, hauteur) => {
       const l = el("label", "bloc", titre), c = document.createElement(tag);
-      if (tag === "input"){ c.type = "text"; c.maxLength = 300; } else c.rows = lignes;
-      c.value = q[cle]; c.addEventListener("input", () => { q[cle] = c.value; change(); });
+      if (tag === "input"){ c.type = "text"; c.maxLength = 300; } else c.rows = hauteur;
+      c.value = q[cle]; c.addEventListener("input", () => {
+        if (cle === "options"){
+          // Même nombre de lignes : les liens suivent la position (renommage) ; sinon le texte.
+          const avant = lignes(q.options), apres = lignes(c.value);
+          if (avant.length !== apres.length) q.liens = apres.map(t => q.liens[avant.indexOf(t)] ?? -1);
+          q.options = c.value; drawLiens(liens, q);
+        } else q[cle] = c.value;
+        change();
+      });
       l.append(c); return l;
     };
     const coche = (titre, cle) => {
@@ -429,7 +490,8 @@ function drawEdit(){
     };
     const choix = el("div", "tools");
     choix.append(coche("Plusieurs réponses possibles", "multiple"), coche("Ajouter le choix « Autre »", "autre"));
-    box.append(head, champ("Question", "input", "texte"), champ("Choix (un par ligne, 10 maximum)", "textarea", "options", Math.max(3, q.options.split("\n").length + 1)), choix);
+    const liens = el("div", "liens"); drawLiens(liens, q);
+    box.append(head, champ("Question", "input", "texte"), champ("Choix (un par ligne, 10 maximum)", "textarea", "options", Math.max(3, q.options.split("\n").length + 1)), choix, liens);
     list.append(box);
   });
   $("e-add").disabled = qs.length >= 50;
@@ -440,8 +502,13 @@ function quitEdit(){
   if (retour === null) loadList(); else openTest(slug, retour);
 }
 async function saveEdit(){
-  const questions = edit.questions.map(q => ({texte: q.texte.trim(), multiple: q.multiple, autre: q.autre,
-    options: [...new Set(q.options.split("\n").map(o => o.trim()).filter(Boolean))]}));
+  const points = [];
+  const questions = edit.questions.map(q => {
+    const textes = lignes(q.options), options = [...new Set(textes)];
+    points.push(options.map(o => q.liens[textes.indexOf(o)] ?? -1));
+    return {texte: q.texte.trim(), multiple: q.multiple, autre: q.autre, options};
+  });
+  const bilan = {actif: edit.bilan.actif, profils: edit.bilan.profils.map(p => ({...p, nom: p.nom.trim()})), points};
   const titre = $("e-titre").value.trim();
   let msg = titre ? "" : "Le titre est obligatoire.";
   questions.forEach((q, i) => {
@@ -450,10 +517,11 @@ async function saveEdit(){
     else if (q.options.length + (q.autre ? 1 : 0) < 2) msg = "Question " + (i + 1) + " : au moins 2 choix sont nécessaires.";
     else if (q.options.length > 10) msg = "Question " + (i + 1) + " : 10 choix maximum.";
   });
+  if (!msg && bilan.actif && bilan.profils.some(p => !p.nom)) msg = "Donnez un nom à chaque profil.";
   $("eerr").textContent = msg; if (msg) return;
   $("e-save").disabled = true;
   try{
-    const r = await post("/api/qcm/" + edit.slug, {titre, questions}, "PUT");
+    const r = await post("/api/qcm/" + edit.slug, {titre, questions, bilan}, "PUT");
     if (!r.ok){ $("eerr").textContent = r.status === 409 ? "Ce QCM n'est plus un brouillon : il ne peut plus être modifié." : "Enregistrement impossible."; return; }
     toast("Modifications enregistrées"); quitEdit();
   }catch(e){ $("eerr").textContent = "Connexion perdue : rien n'a été enregistré."; }
@@ -461,7 +529,7 @@ async function saveEdit(){
 }
 $("e-titre").addEventListener("input", () => { edit.modifie = true; });
 $("e-add").addEventListener("click", () => {
-  edit.questions.push({texte: "", multiple: false, autre: false, options: ""}); edit.modifie = true; drawEdit();
+  edit.questions.push({texte: "", multiple: false, autre: false, options: "", liens: []}); edit.modifie = true; drawEdit();
   $("e-list").lastElementChild.scrollIntoView({block: "start"});
 });
 $("e-cancel").addEventListener("click", () => { if (perdre()) quitEdit(); });

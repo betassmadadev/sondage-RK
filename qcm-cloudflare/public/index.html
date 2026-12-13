@@ -3,14 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Questionnaire clients</title>
-<meta name="description" content="Répondez en 3 minutes et aidez-nous à mieux vous servir.">
+<title>Sondage</title>
+<meta name="description" content="Donnez votre avis et découvrez votre bilan.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f2f7f5;--card:#fff;--ink:#12332e;--muted:#58716c;--line:#cfdcd8;--brand:#0f5c55;--brand-ink:#fff;--accent:#e8a317;--sel:#e3f1ee}
-@media (prefers-color-scheme:dark){:root{--bg:#0d1f1c;--card:#142b27;--ink:#e8f2ef;--muted:#9bb5af;--line:#2a4640;--brand:#3fb8a8;--brand-ink:#08201c;--accent:#f0b43a;--sel:#1b3a35}}
+:root{color-scheme:light;--bg:#fbf7ee;--card:#fffdf9;--ink:#1d2939;--muted:#6b6a66;--line:#e9e0cd;--brand:#1f3a5f;--brand-ink:#fffdf9;--accent:#d98e1f;--sel:#f8eeda}
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:17px/1.5 Figtree,system-ui,sans-serif;min-height:100vh}
@@ -31,20 +30,85 @@ p{margin:0 0 14px}
 .row{display:flex;gap:10px;margin-top:22px}
 button{font:600 1rem Figtree,sans-serif;padding:14px 22px;border-radius:10px;border:2px solid var(--brand);cursor:pointer;min-height:52px}
 .go{background:var(--brand);color:var(--brand-ink);flex:1}
+.opt{transition:border-color .15s,background .15s}
+.opt:hover{border-color:var(--accent)}
+
+/* Bilan de fin */
+#end{text-align:center;padding-top:48px}
+.wait{padding:30px 0}
+.phrase{min-height:3em;font-size:1.1rem;font-weight:600;color:var(--brand);animation:rise .45s both}
+.wait .t{display:block;max-width:280px;height:10px;margin:0 auto;border-radius:99px;background:var(--sel);overflow:hidden}
+.wait .t i{display:block;height:100%;width:0;background:var(--accent)}
+.spin{width:64px;height:64px;margin:0 auto 18px;border-radius:50%;border:6px solid var(--line);border-top-color:var(--accent);animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+.card{margin:28px 0;text-align:left;animation:rise .5s both}
+.hero{text-align:center}
+.hero .emo{animation:pop .8s .15s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes pop{from{opacity:0;transform:scale(.2) rotate(-25deg)}}
+.confetti{position:fixed;top:-14px;width:9px;height:14px;border-radius:2px;pointer-events:none;z-index:5;animation:fall linear forwards}
+@keyframes fall{to{transform:translate(var(--dx),110vh) rotate(720deg)}}
+.hero .emo{font-size:3.6rem;line-height:1.2}
+.hero h2{margin:4px 0 8px;font-size:1.8rem;color:var(--brand)}
+.score{margin:12px 0}
+.score div{display:flex;justify-content:space-between;gap:10px;font-size:.95rem}
+.score span.t{display:block;height:10px;border-radius:99px;background:var(--sel);overflow:hidden;margin-top:4px}
+.score i{display:block;height:100%;width:0;background:var(--accent);transition:width 1s ease-out}
+.recap{margin:18px 0}
+.recap b{display:block;font-size:.9rem;color:var(--muted);font-weight:600}
+#share{position:absolute;top:8px;right:8px;display:flex;align-items:center;justify-content:center;width:48px;min-height:48px;padding:0;border:0;background:none;color:var(--brand)}
+#share svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#shareMsg{position:absolute;top:58px;right:14px;margin:0}
+/* Questions : même style à plat que le bilan */
+#quiz{text-align:center}
+h2:focus{outline:none}
+#quiz h2{color:var(--brand);font-size:1.6rem;text-wrap:balance}
+#quiz .bar{height:10px;background:var(--sel);border-radius:99px;margin-top:10px}
+#quiz .opts{gap:0;text-align:left}
+#quiz .opt{background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:14px 6px}
+#quiz .opt:hover{color:var(--brand)}
+#quiz .opt:has(input:checked){color:var(--brand);font-weight:600;border-bottom:3px solid var(--accent)}
+#quiz .opt input{accent-color:var(--accent)}
+#quiz .other{background:none;border:0;border-bottom:2px solid var(--accent);border-radius:0}
+#quiz .back{border-color:transparent}
+#quiz h2,#quiz .opt,#quiz .other{animation:rise .35s both}
+.hello>*{animation:rise .5s both}
+.hello>:nth-child(2){animation-delay:.08s}.hello>:nth-child(3){animation-delay:.16s}.hello>:nth-child(4){animation-delay:.24s}.hello>:nth-child(5){animation-delay:.32s}
+@media (prefers-reduced-motion:reduce){#quiz h2,#quiz .opt,#quiz .other,.hello>*{animation:none}}
+@media (prefers-reduced-motion:reduce){.spin,.card,.phrase{animation:none}.score i{transition:none}}
+
+/* Page d'accueil */
+#intro{min-height:calc(100vh - 68px);min-height:calc(100dvh - 68px);display:flex;flex-direction:column;justify-content:center}
+.hello{text-align:center}
+.tag{margin-bottom:10px;color:var(--muted);font-size:.95rem}
+.hello h1{font-size:clamp(1.8rem,6vw,2.5rem);margin-bottom:14px;text-wrap:balance}
+.lead{color:var(--muted);max-width:30em;margin:0 auto}
+.facts{list-style:none;display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:28px 0;padding:0}
+.facts li{font-size:.95rem;color:var(--muted)}
+.facts b{display:block;font:700 1.35rem "Bricolage Grotesque",Figtree,sans-serif;color:var(--brand)}
+#start{width:100%}
+#start::after{content:" →"}
+@media (max-width:420px){.facts b{font-size:1.15rem}}
 .back{background:transparent;color:var(--brand)}
 button:disabled{opacity:.45;cursor:not-allowed}
 button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .err{color:#b3261e;font-size:.95rem;min-height:1.4em;margin:0}
-@media (prefers-color-scheme:dark){.err{color:#ff8a80}}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
 <main>
   <section id="intro">
-    <h1>Aidez-nous à mieux vous servir</h1>
-    <p>10 questions, environ 3 minutes. Vos réponses sont anonymes : nous ne demandons ni votre nom ni votre numéro.</p>
-    <div class="row"><button class="go" id="start">Commencer</button></div>
+    <div class="hello">
+      <span class="tag">Votre avis compte</span>
+      <h1>Votre avis nous intéresse</h1>
+      <p class="lead">Quelques questions rapides, puis votre bilan personnel.</p>
+      <ul class="facts">
+        <li><b id="nbq">…</b>questions</li>
+        <li><b>100 %</b>anonyme</li>
+      </ul>
+      <button class="go" id="start">Commencer</button>
+    </div>
   </section>
 
   <section id="quiz" hidden>
@@ -62,7 +126,8 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 
   <section id="end" hidden>
     <h1 id="endTitle">Merci pour vos réponses</h1>
-    <p id="endMsg">Elles nous aident à choisir les services qui vous seront vraiment utiles.</p>
+    <p id="endMsg">Elles ont bien été enregistrées.</p>
+    <div id="bilan" hidden></div>
   </section>
 </main>
 
@@ -73,7 +138,7 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 const ENDPOINT = "/api/submit";
 // ==================================
 
-let Q = [], A = [], TITRE = "";
+let Q = [], A = [], TITRE = "", BILAN = null;
 const SLUG = (location.pathname.match(/^\/q\/([a-z0-9-]+)/) || [])[1] || "";
 // Identifiant aléatoire de l'appareil (aucune donnée personnelle), pour éviter les réponses multiples
 function store(k, v){ try{ if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); }catch(e){ return null; } }
@@ -85,12 +150,13 @@ function deviceId(){
   }
   return d;
 }
-let i = 0;
+let i = 0, auto = 0; // auto : passage automatique en attente
 const $ = id => document.getElementById(id);
 
 function show(id){["intro","quiz","end"].forEach(s => $(s).hidden = s !== id)}
 
 function render(){
+  clearTimeout(auto);
   const q = Q[i], a = A[i];
   $("count").textContent = "Question " + (i+1) + " sur " + Q.length;
   $("fill").style.width = (i / Q.length * 100) + "%";
@@ -100,7 +166,7 @@ function render(){
   const box = $("opts"); box.textContent = "";
   const type = q.m ? "checkbox" : "radio";
   const labels = q.other ? q.o.concat("Autre") : q.o;
-  labels.forEach(txt => {
+  labels.forEach((txt, rang) => {
     const l = document.createElement("label"); l.className = "opt";
     const inp = document.createElement("input");
     inp.type = type; inp.name = "q"; inp.value = txt; inp.checked = a.sel.includes(txt);
@@ -110,7 +176,15 @@ function render(){
       syncOther();
     });
     const s = document.createElement("span"); s.textContent = (txt === "Autre" && q.ol) ? q.ol : txt;
+    l.style.animationDelay = (0.05 + rang * 0.04) + "s";
     l.append(inp, s); box.append(l);
+    // Choix unique : un appui passe à la suite. Jamais pour « Autre » (texte à saisir) ni pour la
+    // dernière question (l'envoi reste volontaire). e.detail vaut 0 au clavier : on n'avance pas.
+    l.addEventListener("click", e => {
+      if (q.m || e.detail === 0) return;
+      clearTimeout(auto);
+      if (txt !== "Autre" && i < Q.length - 1) auto = setTimeout(() => $("next").click(), 250);
+    });
   });
   if (q.other){
     const t = document.createElement("input");
@@ -121,6 +195,7 @@ function render(){
   }
   $("prev").hidden = i === 0;
   $("next").textContent = i === Q.length - 1 ? "Envoyer mes réponses" : "Suivant";
+  $("q").getAnimations().forEach(x => { x.cancel(); x.play(); });
   $("q").focus({preventScroll:true});
 }
 
@@ -155,6 +230,98 @@ function fin(deja){
     $("endMsg").textContent = "Une seule réponse par appareil est comptée. Merci de votre participation.";
   }
   show("end"); window.scrollTo(0,0);
+  if (!deja && (!BILAN || BILAN.actif)) montrerBilan();
+}
+
+// ---------- Bilan : calculé sur l'appareil, rien de plus n'est envoyé ----------
+function noeud(tag, cls, texte){
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (texte !== undefined) e.textContent = texte;
+  return e;
+}
+function montrerBilan(){
+  const box = $("bilan"); box.hidden = false; box.textContent = "";
+  const attente = noeud("div", "wait"), phrase = noeud("p", "phrase"), barre = noeud("span", "t"), jauge = noeud("i");
+  phrase.setAttribute("role", "status");
+  barre.append(jauge);
+  attente.append(noeud("div", "spin"), phrase, barre);
+  box.append(attente);
+  const phrases = [
+    "Lecture de vos réponses…",
+    "Analyse de vos préférences…",
+    "Comparaison de vos choix…",
+    BILAN && BILAN.profils && BILAN.profils.length ? "Recherche du profil qui vous correspond…" : "Mise en ordre de vos réponses…",
+    "Votre bilan est presque prêt…"
+  ];
+  const pas = 1600; // durée de chaque phrase (ms) : 8 secondes au total
+  let n = 0;
+  const suivante = () => {
+    if (n === phrases.length){
+      box.textContent = ""; dessinerBilan(box);
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) confettis();
+      return;
+    }
+    phrase.textContent = phrases[n++];
+    phrase.getAnimations().forEach(x => { x.cancel(); x.play(); });
+    setTimeout(suivante, pas);
+  };
+  suivante();
+  requestAnimationFrame(() => requestAnimationFrame(() => { jauge.style.transition = "width " + phrases.length * pas + "ms linear"; jauge.style.width = "100%"; }));
+}
+function confettis(){
+  const couleurs = ["#d98e1f", "#1f3a5f", "#c8553d", "#f2c14e"];
+  for (let n = 0; n < 70; n++){
+    const c = noeud("i", "confetti"), duree = 2 + Math.random() * 1.5;
+    c.style.left = Math.random() * 100 + "vw";
+    c.style.background = couleurs[n % couleurs.length];
+    c.style.setProperty("--dx", (Math.random() * 160 - 80) + "px");
+    c.style.animationDuration = duree + "s";
+    c.style.animationDelay = Math.random() * 0.6 + "s";
+    c.addEventListener("animationend", () => c.remove());
+    document.body.append(c);
+  }
+}
+function dessinerBilan(box){
+  const profils = (BILAN && BILAN.profils) || [], scores = profils.map(() => 0);
+  Q.forEach((q, k) => A[k].sel.forEach(c => {
+    const p = BILAN && BILAN.points && BILAN.points[k] ? BILAN.points[k][q.o.indexOf(c)] : -1;
+    if (p >= 0 && p < scores.length) scores[p]++;
+  }));
+  const total = scores.reduce((n, x) => n + x, 0);
+  let partage = "J'ai répondu au sondage « " + TITRE + " ».";
+  let rang = 0;
+  const carte = cls => { const c = noeud("div", "card " + (cls || "")); c.style.animationDelay = Math.min(rang++ * 0.12, 1.2) + "s"; box.append(c); return c; };
+
+  if (total){
+    const best = scores.indexOf(Math.max(...scores)), p = profils[best];
+    const hero = carte("hero");
+    hero.append(noeud("div", "emo", p.emoji || "✨"), noeud("div", "muted", "Votre profil"), noeud("h2", "", p.nom), noeud("p", "", p.texte));
+    const c = carte();
+    profils.map((x, k) => [x, Math.round(scores[k] / total * 100)]).sort((a, b) => b[1] - a[1]).forEach(([x, pct]) => {
+      const row = noeud("div", "score"), l = noeud("div"), t = noeud("span", "t"), i = noeud("i");
+      l.append(noeud("span", "", x.nom), noeud("strong", "", pct + " %")); t.append(i); row.append(l, t); c.append(row);
+      setTimeout(() => i.style.width = pct + "%", 350);
+    });
+    partage = "Mon profil : " + p.nom + " " + p.emoji + " (sondage « " + TITRE + " »).";
+  } else {
+    Q.forEach((q, k) => {
+      const c = carte("recap");
+      c.append(noeud("b", "", q.t), noeud("span", "", A[k].sel.map(x => x === "Autre" && A[k].other.trim() ? A[k].other.trim() : x).join(", ")));
+    });
+  }
+  const btn = noeud("button"); btn.id = "share"; btn.type = "button";
+  btn.setAttribute("aria-label", "Partager"); btn.title = "Partager";
+  btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg>';
+  const msg = noeud("p", "muted"); msg.id = "shareMsg"; msg.setAttribute("role", "status");
+  btn.addEventListener("click", async () => {
+    const url = location.origin + location.pathname;
+    try{
+      if (navigator.share) await navigator.share({title: TITRE, text: partage, url});
+      else { await navigator.clipboard.writeText(partage + " " + url); msg.textContent = "Texte copié"; }
+    }catch(e){}
+  });
+  box.append(btn, msg);
 }
 
 $("start").addEventListener("click", () => { show("quiz"); render(); });
@@ -184,10 +351,11 @@ async function boot(){
     if (!r.ok) return fail("Questionnaire indisponible", "Ce questionnaire n'existe pas ou n'est plus ouvert.");
     const d = await r.json();
     TITRE = d.titre; document.title = TITRE;
+    BILAN = d.bilan;
     Q = d.questions.map(q => ({t: q.texte, m: q.multiple ? 1 : 0, h: q.multiple ? "Plusieurs réponses possibles." : "", o: q.options, other: q.autre ? 1 : 0}));
     A = Q.map(() => ({sel: [], other: ""}));
     document.querySelector("#intro h1").textContent = TITRE;
-    document.querySelector("#intro p").textContent = Q.length + " questions, environ " + Math.max(1, Math.round(Q.length * 0.3)) + " minutes. Vos réponses sont anonymes : nous ne demandons ni votre nom ni votre numéro.";
+    $("nbq").textContent = Q.length;
     document.querySelector("[role=progressbar]").setAttribute("aria-valuemax", Q.length);
     $("start").disabled = false;
   }catch(e){ fail("Connexion impossible", "Vérifiez votre connexion, puis rechargez la page."); }

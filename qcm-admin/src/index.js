@@ -169,6 +169,7 @@ async function api(request, env, url, s) {
         env.DB.prepare("DELETE FROM questions WHERE questionnaire_id = ?").bind(q.id),
         env.DB.prepare("DELETE FROM questionnaires WHERE id = ?").bind(q.id),
       ]);
+      try { await env.DB.prepare("DELETE FROM bilans WHERE questionnaire_id = ?").bind(q.id).run(); } catch {}
       return json({ ok: true });
     }
   }
@@ -193,7 +194,24 @@ async function lireQcm(env, id) {
   const { results } = await env.DB
     .prepare("SELECT texte, multiple, autre, options FROM questions WHERE questionnaire_id = ? ORDER BY position")
     .bind(id).all();
-  return json({ ...q, questions: results.map(r => ({ texte: r.texte, multiple: !!r.multiple, autre: !!r.autre, options: JSON.parse(r.options) })) });
+  let bilan = null;
+  try {
+    const b = await env.DB.prepare("SELECT data FROM bilans WHERE questionnaire_id = ?").bind(id).first();
+    if (b) bilan = JSON.parse(b.data);
+  } catch {}
+  return json({ ...q, bilan, questions: results.map(r => ({ texte: r.texte, multiple: !!r.multiple, autre: !!r.autre, options: JSON.parse(r.options) })) });
+}
+
+// Réglage du bilan : au plus 5 profils ; points[question][choix] = numéro du profil, ou -1.
+function nettoyerBilan(b, questions) {
+  const profils = (Array.isArray(b.profils) ? b.profils : []).slice(0, 5).map(p => ({
+    nom: String(p.nom || "").trim().slice(0, 40), emoji: String(p.emoji || "").trim().slice(0, 8), texte: String(p.texte || "").trim().slice(0, 300),
+  }));
+  const points = questions.map((q, i) => q.options.map((_, k) => {
+    const n = b.points?.[i]?.[k];
+    return Number.isInteger(n) && n >= 0 && n < profils.length ? n : -1;
+  }));
+  return { actif: b.actif !== false, profils, points };
 }
 
 // Seul un brouillon sans réponse peut être modifié. L'adresse (slug) ne change pas.
@@ -205,7 +223,14 @@ async function modifierQcm(request, env, id) {
   if (erreur) return erreur;
   const libre = "EXISTS (SELECT 1 FROM questionnaires WHERE id = ? AND statut = 'brouillon') AND NOT EXISTS (SELECT 1 FROM reponses WHERE questionnaire_id = ?)";
   if (!(await env.DB.prepare("SELECT 1 WHERE " + libre).bind(id, id).first())) return json({ error: "non_modifiable" }, 409);
+  const extra = [];
+  if (b.bilan) {
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS bilans (questionnaire_id INTEGER PRIMARY KEY, data TEXT NOT NULL)").run();
+    extra.push(env.DB.prepare("INSERT OR REPLACE INTO bilans (questionnaire_id, data) SELECT ?, ? WHERE " + libre)
+      .bind(id, JSON.stringify(nettoyerBilan(b.bilan, clean)), id, id));
+  }
   await env.DB.batch([
+    ...extra,
     env.DB.prepare("UPDATE questionnaires SET titre = ? WHERE id = ? AND " + libre).bind(titre, id, id, id),
     env.DB.prepare("DELETE FROM questions WHERE questionnaire_id = ? AND " + libre).bind(id, id, id),
     ...clean.map((q, i) => env.DB.prepare(

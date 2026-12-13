@@ -2,6 +2,7 @@
 // QCM_OWNER_EMAIL n'est lu qu'une fois : à la première connexion de cette adresse, tant qu'il n'existe aucun super admin.
 import { onRequestGet as stats } from "./api/stats.js";
 import { onRequestGet as exporter } from "./api/export.js";
+import { onRequestPost as iaBilan, onRequestGet as iaRoue } from "./api/ia.js";
 
 const enc = new TextEncoder();
 const b64u = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -137,6 +138,10 @@ async function api(request, env, url, s) {
       return json({ ok: true });
     }
   }
+
+  // Assistant IA (Workers AI) : propositions de profils et de liens, avec roue de modèles.
+  if (p === "/api/ia/bilan" && m === "POST") return iaBilan({ request, env });
+  if (p === "/api/ia/roue" && m === "GET") return iaRoue({ env });
 
   if (p === "/api/qcm" && m === "GET") {
     return json((await env.DB.prepare(

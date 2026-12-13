@@ -14,6 +14,13 @@ service = "qcm-rk"
 [vars]
 # Adresse du site public (pour afficher le lien de chaque QCM). Sans "/" final.
 PUBLIC_URL = "https://qcm-rk.beta-ssmadadev.workers.dev"
+# Roue des modèles IA : du plus performant au moins performant, séparés par des virgules.
+# Si le premier est indisponible (quota, payant, saturé...), le suivant prend le relais. Catalogue : developers.cloudflare.com/workers-ai/models
+IA_MODELES = "@cf/nvidia/nemotron-3-120b-a12b,@cf/google/gemma-4-26b-a4b-it,@cf/zai-org/glm-4.7-flash,@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+
+# Workers AI : propositions de profils et de liens dans l'éditeur.
+[ai]
+binding = "AI"
 
 # Même base D1 que le questionnaire public : mettre exactement le même database_id.
 [[d1_databases]]

@@ -116,6 +116,7 @@ textarea{resize:vertical}
 select{min-height:36px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);font:inherit;color:inherit}
 .profil{display:grid;grid-template-columns:70px minmax(0,1fr) auto;gap:8px}
 .profil input:last-of-type{grid-column:1/-1}
+.ia{display:grid;gap:8px;margin-top:6px;padding-top:12px;border-top:1px solid var(--line)}
 .savebar{position:sticky;bottom:0;background:var(--bg);padding:12px 0;border-top:1px solid var(--line)}
 
 @media (max-width:1100px){.qcm{grid-template-columns:1fr auto}.qcm .tools{grid-column:1/-1}}
@@ -442,7 +443,68 @@ function drawBilan(){
   const add = el("button", "", "+ Ajouter un profil"); add.disabled = b.profils.length >= 5;
   add.addEventListener("click", () => { b.profils.push({nom: "", emoji: "", texte: ""}); edit.modifie = true; drawBilan(); drawEdit(); });
   box.append(add);
+  // Assistant IA : propose les profils et/ou relie les choix (l'administrateur relit et corrige avant d'enregistrer).
+  const ia = el("div", "ia"), ligne = el("div", "tools"), st = el("div", "muted");
+  const btn = (texte, fn) => { const x = el("button", "small", texte); x.addEventListener("click", fn); return x; };
+  ligne.append(btn("✨ Proposer les profils et les liens", () => demanderIA("tout")), btn("✨ Relier les choix aux profils", () => demanderIA("liens")), btn("État de la roue IA", etatRoue));
+  st.id = "ia-etat"; st.style.whiteSpace = "pre-line"; st.textContent = edit.iaMsg || "";
+  ia.append(el("div", "muted", "Assistant IA : il propose, vous relisez et corrigez avant d'enregistrer."), ligne, st);
+  box.append(ia);
 }
+// ----- Assistant IA (Workers AI, roue de modèles côté serveur) -----
+const RAISONS = {quota: "quota atteint", payant: "réservé au plan payant", absent: "introuvable", sature: "saturé", lent: "trop lent", erreur: "en erreur", reponse_inutilisable: "réponse inutilisable", pause: "en pause"};
+const nomModele = m => String(m).split("/").pop();
+const heureMada = t => new Date(t).toLocaleTimeString("fr-FR", {hour: "2-digit", minute: "2-digit", timeZone: "Indian/Antananarivo"});
+function messageIA(texte){ if (edit) edit.iaMsg = texte; const x = $("ia-etat"); if (x) x.textContent = texte; }
+
+async function etatRoue(){
+  try{
+    const r = await call("/api/ia/roue");
+    if (!r.ok){ messageIA("État de la roue indisponible."); return; }
+    const d = await r.json();
+    if (!d.ia){ messageIA("L'IA n'est pas branchée : ajoutez la liaison [ai] dans le wrangler.toml de qcm-admin."); return; }
+    messageIA("Roue des modèles (du plus performant au moins performant) :\n" + d.modeles.map(m => "• " + nomModele(m.modele) + " : " +
+      (m.etat === "pause" ? (RAISONS[m.raison] || "en pause") + ", retour vers " + heureMada(m.jusqua) + " (heure de Madagascar)" : "disponible")).join("\n"));
+  }catch(e){ messageIA("Connexion perdue."); }
+}
+
+async function demanderIA(mode){
+  const b = edit.bilan;
+  const qs = edit.questions.map(q => ({texte: q.texte.trim(), options: lignes(q.options).slice(0, 10)}));
+  if (!qs.some(q => q.texte && q.options.length >= 2)){ toast("Écrivez d'abord des questions avec au moins 2 choix."); return; }
+  if (mode === "liens" && (b.profils.length < 2 || b.profils.some(p => !p.nom.trim()))){ toast("Il faut au moins 2 profils, avec un nom."); return; }
+  const aDesLiens = edit.questions.some(q => q.liens.some(n => n >= 0));
+  if (mode === "tout" && (b.profils.length || aDesLiens) && !confirm("Les profils et les liens actuels seront remplacés par la proposition de l'IA. Continuer ?")) return;
+  if (mode === "liens" && aDesLiens && !confirm("Les liens actuels seront remplacés par la proposition de l'IA. Continuer ?")) return;
+
+  const courant = edit, signature = JSON.stringify(qs);
+  const boutons = document.querySelectorAll("#e-bilan .ia button");
+  boutons.forEach(x => x.disabled = true);
+  messageIA("L'IA réfléchit… (jusqu'à une minute)");
+  try{
+    const r = await post("/api/ia/bilan", {mode, titre: $("e-titre").value, questions: qs, profils: b.profils.map(p => ({nom: p.nom.trim(), texte: p.texte}))});
+    const d = await r.json().catch(() => ({}));
+    if (edit !== courant) return; // l'éditeur a été quitté pendant l'attente
+    if (!r.ok){
+      if (d.error === "ia_non_configuree") messageIA("L'IA n'est pas branchée : ajoutez la liaison [ai] dans le wrangler.toml de qcm-admin.");
+      else if (d.error === "ia_indisponible") messageIA(d.reprise
+        ? "L'IA n'est plus disponible pour le moment (quota du jour atteint ou modèles saturés). Retour prévu vers " + heureMada(d.reprise) + ", heure de Madagascar. En attendant, reliez les choix à la main."
+        : "L'IA est indisponible pour le moment. Réessayez dans quelques minutes, ou reliez les choix à la main.");
+      else messageIA("Demande refusée (" + (d.error || r.status) + ").");
+      return;
+    }
+    if (signature !== JSON.stringify(edit.questions.map(q => ({texte: q.texte.trim(), options: lignes(q.options).slice(0, 10)})))){
+      messageIA("Les questions ont changé pendant l'attente : relancez l'IA."); return;
+    }
+    if (mode === "tout") b.profils = d.profils.map(p => ({emoji: p.emoji, nom: p.nom, texte: p.texte}));
+    edit.questions.forEach((q, i) => { q.liens = lignes(q.options).map((_, k) => d.points[i]?.[k] ?? -1); });
+    const sauts = (d.essais || []).map(e => nomModele(e.modele) + " " + (RAISONS[e.etat] || e.etat));
+    messageIA("Proposition de " + nomModele(d.modele) + (sauts.length ? " (bascule : " + sauts.join(", ") + ")" : "") + ". Relisez et corrigez avant d'enregistrer.");
+    edit.modifie = true; drawBilan(); drawEdit();
+  }catch(e){ if (edit === courant) messageIA("Connexion perdue : rien n'a été modifié."); }
+  finally{ boutons.forEach(x => x.disabled = false); }
+}
+
 // Menus « choix → profil » sous une question.
 function drawLiens(box, q){
   box.textContent = "";

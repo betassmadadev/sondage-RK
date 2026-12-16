@@ -120,10 +120,14 @@ h2:focus{outline:none}
 .facts b{display:block;font:700 1.35rem "Bricolage Grotesque",Figtree,sans-serif;color:var(--brand)}
 #start{width:100%}
 #start::after{content:" →"}
+#start.reprendre::after{content:""}
 @media (max-width:420px){.facts b{font-size:1.15rem}}
 .back{background:transparent;color:var(--brand)}
 button:disabled{opacity:.45;cursor:not-allowed}
 button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.reprise{display:grid;gap:10px}
+.reprise .back{width:100%}
+.deja{margin:14px auto 0;max-width:30em;font-size:.9rem;color:var(--muted)}
 .err{color:#b3261e;font-size:.95rem;min-height:1.4em;margin:0}
 [hidden]{display:none!important}
 </style>
@@ -140,13 +144,17 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
         <li><b id="nbq">…</b>questions</li>
         <li><b>100 %</b>anonyme</li>
       </ul>
-      <button class="go" id="start">Commencer</button>
+      <div class="reprise">
+        <button class="go" id="start">Commencer</button>
+        <button class="back" id="restart" hidden>Recommencer depuis le début</button>
+      </div>
+      <p class="deja" id="deja" hidden>Vous avez déjà répondu depuis cet appareil. Vous pouvez refaire le sondage pour revoir votre profil : seule votre première réponse est comptée.</p>
     </div>
   </section>
 
   <section id="quiz" hidden>
     <div class="muted" id="count" aria-live="polite"></div>
-    <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="10"><i id="fill"></i></div>
+    <div class="bar" role="progressbar" aria-label="Progression du questionnaire" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0"><i id="fill"></i></div>
     <h2 id="q" tabindex="-1"></h2>
     <p class="muted" id="hint"></p>
     <div class="opts" id="opts"></div>
@@ -207,6 +215,7 @@ function render(){
   const q = Q[i], a = A[i];
   $("count").textContent = "Question " + (i+1) + " sur " + Q.length;
   $("fill").style.width = (i / Q.length * 100) + "%";
+  $("fill").parentNode.setAttribute("aria-valuenow", i);
   $("q").textContent = q.t;
   $("hint").textContent = q.h || "";
   $("err").textContent = "";
@@ -225,7 +234,7 @@ function render(){
         a.sel = coches.map(x => x.value);
       }
       else a.sel = [txt];
-      syncOther();
+      syncOther(); sauver();
     });
     const s = document.createElement("span"); s.textContent = (txt === "Autre" && q.ol) ? q.ol : txt;
     l.style.animationDelay = (0.05 + rang * 0.04) + "s";
@@ -242,13 +251,14 @@ function render(){
     const t = document.createElement("input");
     t.type = "text"; t.className = "other"; t.id = "other"; t.maxLength = 120;
     t.placeholder = "Précisez votre réponse"; t.value = a.other;
-    t.addEventListener("input", () => a.other = t.value);
+    t.addEventListener("input", () => { a.other = t.value; sauver(); });
     box.append(t); syncOther();
   }
   $("prev").hidden = i === 0;
   $("next").textContent = i < Q.length - 1 || LIBRE ? "Suivant" : "Envoyer mes réponses";
   $("q").getAnimations().forEach(x => { x.cancel(); x.play(); });
   $("q").focus({preventScroll:true});
+  sauver();
 }
 
 function syncOther(){
@@ -280,6 +290,7 @@ async function send(){
 // sans message particulier ; le serveur ne garde pas cette réponse et compte seulement la participation.
 function fin(deja){
   store("qcm_done_" + SLUG, "1");
+  oublier();
   show("end"); window.scrollTo(0,0);
   if (!BILAN || BILAN.actif) montrerBilan();
 }
@@ -308,7 +319,7 @@ function montrerBilan(){
     BILAN && BILAN.profils && BILAN.profils.length ? "Recherche du profil qui vous correspond…" : "Mise en ordre de vos réponses…",
     "Votre bilan est presque prêt…"
   ];
-  const pas = 1600; // durée de chaque phrase (ms) : 8 secondes au total
+  const pas = 1000; // durée de chaque phrase (ms) : 5 secondes au total
   let n = 0;
   const suivante = () => {
     if (n === phrases.length){
@@ -507,7 +518,35 @@ function ajouterPartage(box, partage, zoneImage){
   box.append(actions, msg);
 }
 
+// ---------- Reprise : les réponses en cours sont gardées sur l'appareil (7 jours au plus) ----------
+// Un rechargement, un appel ou un onglet fermé ne font plus tout perdre. Effacées à l'envoi.
+const CLE = () => "qcm_encours_" + SLUG;
+function sauver(){
+  if (!Q.length) return;
+  try{ localStorage.setItem(CLE(), JSON.stringify({t: Date.now(), n: Q.length, i, A, ordre: Q.map(q => q.ordre), libre: $("libreT").value})); }catch(e){}
+}
+function oublier(){ try{ localStorage.removeItem(CLE()); }catch(e){} }
+function relire(){
+  let d = null;
+  try{ d = JSON.parse(localStorage.getItem(CLE()) || "null"); }catch(e){}
+  if (!d || d.n !== Q.length || !(Date.now() - d.t < 7 * 86400000) || !Array.isArray(d.A) || !Array.isArray(d.ordre)) return null;
+  // Les questions ont pu changer entre-temps : tout est revérifié, sinon on repart de zéro.
+  const ok = Q.every((q, k) => {
+    const a = d.A[k], o = d.ordre[k];
+    return a && Array.isArray(a.sel) && typeof a.other === "string" && Array.isArray(o) && o.length === q.o.length && o.every(x => q.o.includes(x))
+      && a.sel.every(x => q.o.includes(x) || (q.other && x === "Autre"));
+  });
+  if (!ok || !Number.isInteger(d.i) || d.i < 0 || d.i >= Q.length) return null;
+  return d.A.some(a => a.sel.length) ? d : null;
+}
 $("start").addEventListener("click", () => { show("quiz"); render(); });
+$("restart").addEventListener("click", () => {
+  oublier(); i = 0; A = Q.map(() => ({sel: [], other: ""})); $("libreT").value = "";
+  $("restart").hidden = true; $("start").textContent = "Commencer"; $("start").classList.remove("reprendre");
+  show("quiz"); render();
+});
+// Clavier : Entrée sur un choix (ou dans « Autre ») passe à la question suivante.
+$("opts").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches("input")){ e.preventDefault(); $("next").click(); } });
 $("prev").addEventListener("click", () => { if (i > 0){ i--; render(); } });
 $("next").addEventListener("click", async () => {
   const a = A[i];
@@ -536,7 +575,7 @@ function montrerLibre(){
   $("libreErr").textContent = "";
   $("libreQ").focus({preventScroll:true});
 }
-$("libreT").addEventListener("input", () => { const n = $("libreT").value.length; $("libreN").textContent = n > 800 ? n + " / 1000" : ""; });
+$("libreT").addEventListener("input", () => { sauver(); const n = $("libreT").value.length; $("libreN").textContent = n > 800 ? n + " / 1000" : ""; });
 $("librePrev").addEventListener("click", () => { show("quiz"); render(); });
 $("libreSend").addEventListener("click", () => envoyer($("libreSend"), $("libreErr"), "Envoyer mes réponses"));
 
@@ -563,6 +602,14 @@ async function boot(){
     document.querySelector("#intro h1").textContent = TITRE;
     $("nbq").textContent = Q.length;
     document.querySelector("[role=progressbar]").setAttribute("aria-valuemax", Q.length);
+    const ec = relire();
+    if (ec){
+      A = ec.A.map(a => ({sel: a.sel.slice(), other: a.other}));
+      Q.forEach((q, k) => q.ordre = ec.ordre[k]);
+      i = ec.i; $("libreT").value = typeof ec.libre === "string" ? ec.libre.slice(0, 1000) : "";
+      $("start").textContent = "Reprendre à la question " + (i + 1) + " sur " + Q.length; $("start").classList.add("reprendre");
+      $("restart").hidden = false;
+    } else if (store("qcm_done_" + SLUG)) $("deja").hidden = false;
     $("start").disabled = false;
   }catch(e){ fail("Connexion impossible", "Vérifiez votre connexion, puis rechargez la page."); }
 }

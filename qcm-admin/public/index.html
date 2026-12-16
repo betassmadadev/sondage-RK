@@ -633,7 +633,7 @@ function delta(e, n, avant){
   if (!avant && !n) return;
   if (!avant){ e.textContent = "nouveau cette semaine"; e.classList.add("haut"); return; }
   const v = Math.round((n - avant) / avant * 100);
-  e.textContent = (v > 0 ? "▲ +" : v < 0 ? "▼ " : "= ") + v + " % par rapport aux 7 jours d'avant";
+  e.textContent = v ? (v > 0 ? "▲ +" : "▼ ") + v + " % par rapport aux 7 jours d'avant" : "= stable par rapport aux 7 jours d'avant";
   if (v) e.classList.add(v > 0 ? "haut" : "bas");
 }
 
@@ -752,11 +752,11 @@ function drawList(){
     meta.append(el("span", "", "/q/" + q.slug), el("span", "", "créé le " + new Date(q.created_at).toLocaleDateString("fr-FR")));
     if (q.cloture && q.statut === "actif") meta.append(el("span", "clot", "clôture le " + new Date(q.cloture).toLocaleDateString("fr-FR", {day: "numeric", month: "short"})));
     info.append(meta);
-    const sp = el("div", "spark"); sp.append(sparkline((q.courbe || Array(30).fill(0)).slice(16)), el("span", "", fr(q.semaine || 0) + " sur 7 jours"));
+    const sp = el("div", "spark"); sp.append(sparkline((q.courbe || Array(30).fill(0)).slice(16)), el("span", "", fr(q.semaine || 0) + " en 7 jours"));
     sp.title = "Réponses par jour, 14 derniers jours";
     const nums = el("div", "nums muted");
     nums.append(el("span", "", fr(q.nb_reponses) + " réponse" + (q.nb_reponses > 1 ? "s" : "") + " · " + q.nb_questions + " question" + (q.nb_questions > 1 ? "s" : "")),
-      el("span", "", q.derniere ? "dernière " + ago(q.derniere) : "aucune réponse"));
+      q.derniere ? el("span", "", "dernière " + ago(q.derniere)) : "");
     if (q.refaits) nums.append(el("span", "", "refait " + fr(q.refaits) + " fois (non compté)"));
     const acts = el("div", "tools");
     const add = (txt, fn, cls) => { const x = el("button", "small " + (cls || ""), txt); x.addEventListener("click", fn); acts.append(x); return x; };
